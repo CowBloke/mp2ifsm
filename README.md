@@ -849,3 +849,12 @@ vérifie que les états FSRS restent identiques. L'audit du 8 octobre 2026 a
 couvert 882 cartes dans 12 paquets ; 117 cartes nécessitaient une réparation
 stockée. Les tests incluent la révélation des formules et le débordement sur
 mobile. La vérification porte sur le formatage, pas sur la justesse des cours.
+
+## Maquettes de refonte (`/maquettes`, administrateurs)
+
+Cinq prototypes cliquables d'une refonte (Encre, Calme, Mono, Focus, Affiche),
+servis par `src/app/maquettes/[[...chemin]]/route.ts` aux administrateurs
+seulement (404 pour les autres membres). Ce sont des pages autonomes dans
+`maquettes/` (hors de `public/`) avec des données factices communes
+(`maquettes/commun.js`) : elles ne lisent ni n'écrivent rien en base. À
+supprimer (dossier + route) une fois la direction choisie.

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Encre — maquette 1</title>
+<script>try{var t=localStorage.getItem('mp2-maquette-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="stylesheet" href="/maquettes/commun.css">
+<style>
+/* Encre : une page imprimée. Serif, filets fins, un seul rouge. */
+:root { --papier: #faf9f5; --encre: #1b1a17; --gris: #8b877c; --filet: #e7e3d8; --rouge: #c9402a; }
+.dark { --papier: #151412; --encre: #edeae2; --gris: #8e8a80; --filet: #2c2a26; --rouge: #ee6f55; color-scheme: dark; }
+body { background: var(--papier); color: var(--encre);
+  font: 400 18px/1.5 ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+.sc { font: 600 11px/1.2 Geist, system-ui, sans-serif; letter-spacing: .13em; text-transform: uppercase; color: var(--gris); }
+.page { padding: calc(env(safe-area-inset-top) + 28px) 28px 120px; }
+.tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 44px; }
+.tete a { padding: 10px 0 10px 16px; }
+h1 { font-size: 40px; line-height: 1.08; font-weight: 400; letter-spacing: -.02em; text-wrap: balance; }
+.phrase { margin-top: 20px; font-size: 22px; line-height: 1.42; text-wrap: pretty; }
+.phrase a { color: var(--rouge); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.mot { margin-top: 36px; padding-left: 18px; border-left: 1px solid var(--rouge); font-style: italic; color: var(--encre); }
+.mot span { display: block; margin-top: 8px; font-style: normal; }
+section { margin-top: 48px; }
+section > .sc { display: block; padding-bottom: 12px; border-bottom: 1px solid var(--encre); }
+.l { display: flex; align-items: baseline; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--filet); }
+.l .q { width: 92px; flex: none; }
+.l .q.ici { color: var(--rouge); }
+.l .t { flex: 1; min-width: 0; }
+.l .t i { color: var(--gris); font-size: 16px; }
+.l .t small { display: block; font-size: 15px; color: var(--gris); font-style: italic; }
+.l .d { flex: none; font-size: 16px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.l .d.r { color: var(--rouge); }
+a.l:active { opacity: .5; }
+.chapo { margin-top: 12px; color: var(--gris); font-style: italic; }
+nav { position: fixed; inset: auto 0 0; z-index: 5; background: color-mix(in srgb, var(--papier) 92%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--filet); }
+nav ul { max-width: 30rem; margin: 0 auto; display: flex; justify-content: space-between;
+  padding: 0 20px env(safe-area-inset-bottom); }
+nav a { display: block; padding: 20px 8px 22px; position: relative; letter-spacing: .1em; }
+nav a[aria-current] { color: var(--encre); }
+nav a[aria-current]::before { content: ""; position: absolute; top: -1px; left: 8px; right: 8px; height: 1px; background: var(--rouge); }
+
+/* Révision : la carte seule sur la page. */
+.rev { min-height: 100dvh; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 28px) 28px calc(env(safe-area-inset-bottom) + 28px); }
+.rev .tete { margin-bottom: 0; }
+.rev .tete a { padding: 10px 16px 10px 0; }
+.fil { height: 1px; background: var(--filet); margin-top: 14px; }
+.fil b { display: block; height: 1px; background: var(--rouge); transition: width .3s ease; }
+.carte { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; padding: 32px 0; }
+.carte h1 { font-size: 30px; line-height: 1.22; }
+.carte .rep { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--encre); font-size: 21px; line-height: 1.45; animation: monte .28s ease both; }
+@keyframes monte { from { opacity: 0; transform: translateY(6px); } }
+.pied { min-height: 56px; display: flex; align-items: center; justify-content: space-between; }
+.pied p { width: 100%; text-align: center; }
+.pied button { padding: 18px 4px; color: var(--encre); letter-spacing: .1em; }
+.pied button:first-child { color: var(--rouge); }
+.fin { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.fin a { color: var(--rouge); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/maquettes/commun.js"></script>
+<script>
+const { e, mat } = MP;
+const heure = (h) => h.replace(":00", " h").replace(":", " h ");
+
+const ONGLETS = [["accueil", "#/", "Accueil"], ["fiches", "#/fiches", "Fiches"], ["colles", "#/colles", "Colles"], ["documents", "#/documents", "Documents"], ["jeux", "#/jeux", "Jeux"]];
+const nav = (r) => `<nav aria-label="Navigation"><ul>${ONGLETS.map(([n, h, l]) =>
+  `<li><a class="sc" href="${h}"${r.nom === n ? ' aria-current="page"' : ""}>${l}</a></li>`).join("")}</ul></nav>`;
+const page = (r, corps, tete = "") => `<main class="page">${tete}${corps}</main>${nav(r)}`;
+
+const ecrans = {
+  accueil(r) {
+    const n = MP.total(), p = MP.prochain(), s = MP.semaine[0];
+    const fiches = n > 0
+      ? `Tu as <a href="#/reviser/${p.slug}">${n} cartes</a> à revoir`
+      : `Tes fiches sont à jour`;
+    return page(r, `
+      <h1>${MP.salut}, ${e(MP.nom)}.</h1>
+      <p class="phrase">${fiches} et une <a href="#/colles">${e(s.titre.toLowerCase())}</a> ${s.rel.toLowerCase()} à ${heure(s.h)}, salle ${s.salle}.</p>
+      <blockquote class="mot">${e(MP.message)}<span class="sc">Message de la classe</span></blockquote>
+      <section><span class="sc">Cette semaine</span>
+        ${MP.semaine.map((x) => `<div class="l"><span class="q sc${x.j === 0 ? " ici" : ""}">${x.rel}</span>
+          <span class="t">${e(x.titre)}${x.type === "echeance" ? ` <i>${mat[x.m].court}</i>` : ""}</span>
+          <span class="d">${x.h}</span></div>`).join("")}
+      </section>`,
+      `<header class="tete"><span class="sc">${MP.auj.jour} ${MP.auj.num} ${MP.auj.mois}</span><a class="sc" href="#/profil">Profil</a></header>`);
+  },
+  fiches(r) {
+    const groupes = Object.keys(mat).map((m) => [m, MP.paquets.filter((p) => p.m === m)]).filter(([, l]) => l.length);
+    const n = MP.total();
+    return page(r, `<h1>Fiches</h1>
+      <p class="chapo">${n > 0 ? `${n} cartes à revoir aujourd’hui.` : "Tout est à jour."} Toucher un paquet lance la révision.</p>
+      ${groupes.map(([m, l]) => `<section><span class="sc">${mat[m].nom}</span>
+        ${l.map((p) => `<a class="l" href="#/reviser/${p.slug}"><span class="t">${e(p.titre)}</span>
+          ${MP.aVoir(p) ? `<span class="d r">${MP.aVoir(p)} à revoir</span>` : `<span class="d">${p.n} cartes</span>`}</a>`).join("")}
+      </section>`).join("")}`);
+  },
+  reviser() {
+    const s = MP.session;
+    const tete = `<header class="tete"><a class="sc" href="#/fiches">← Fiches</a><span class="sc">${s.fini ? "" : `${s.i + 1} sur ${s.cartes.length}`}</span></header>
+      <div class="fil"><b style="width:${(s.i + (s.vue ? 1 : 0)) / s.cartes.length * 100}%"></b></div>`;
+    if (s.fini) {
+      const p = MP.prochain();
+      return `<main class="rev">${tete}<div class="fin"><h1>C’est fait.</h1>
+        <p class="phrase">« ${e(s.p.titre)} » est à jour. ${p
+          ? `Il reste ${MP.total()} cartes : <a href="#/reviser/${p.slug}">continuer avec ${e(p.titre)}</a>.`
+          : `Plus rien à revoir aujourd’hui. <a href="#/">Retour à l’accueil</a>.`}</p></div></main>`;
+    }
+    const c = s.cartes[s.i];
+    return `<main class="rev">${tete}
+      <button class="carte" data-act="reveal" aria-label="Voir la réponse">
+        <h1>${e(c.q)}</h1>${s.vue ? `<p class="rep">${e(c.r)}</p>` : ""}
+      </button>
+      <div class="pied">${s.vue
+        ? ["Encore", "Difficile", "Correct", "Facile"].map((g) => `<button class="sc" data-act="grade">${g}</button>`).join("")
+        : `<p class="sc">Toucher pour voir la réponse</p>`}</div></main>`;
+  },
+  colles(r) {
+    const sems = [...new Set(MP.colles.map((c) => c.sem))];
+    return page(r, `<h1>Colles</h1><p class="chapo">Groupe ${MP.profil.groupe}, premier semestre.</p>
+      ${sems.map((sm) => `<section><span class="sc">${sm}</span>
+        ${MP.colles.filter((c) => c.sem === sm).map((c) => `<div class="l"><span class="q sc${c.j === 0 ? " ici" : ""}">${c.abr} ${c.num}</span>
+          <span class="t">${mat[c.m].nom}<small>${e(c.qui)}, salle ${c.salle}</small></span>
+          <span class="d">${c.h}</span></div>`).join("")}</section>`).join("")}`);
+  },
+  documents(r) {
+    if (r.arg && MP.docs[r.arg]) {
+      return page(r, `<h1>${mat[r.arg].nom}</h1>
+        <section><span class="sc">${MP.docs[r.arg].length} documents</span>
+        ${MP.docs[r.arg].map((d) => `<a class="l" href="#/documents/${r.arg}"><span class="t">${e(d.nom)}<small>${d.t}, ${d.poids}</small></span><span class="d">${d.q}</span></a>`).join("")}
+        </section>`, `<header class="tete"><a class="sc" style="padding-left:0" href="#/documents">← Documents</a></header>`);
+    }
+    return page(r, `<h1>Documents</h1><p class="chapo">Cours, sujets et corrigés déposés par la classe.</p>
+      <section><span class="sc">Par matière</span>
+      ${Object.keys(MP.docs).map((m) => `<a class="l" href="#/documents/${m}"><span class="t">${mat[m].nom}</span><span class="d">${MP.docs[m].length}</span></a>`).join("")}
+      </section>`);
+  },
+  jeux(r) {
+    return page(r, `<h1>Jeux</h1><p class="chapo">Pour souffler entre deux chapitres.</p>
+      <section><span class="sc">La salle</span>
+      ${MP.jeux.map((j) => `<a class="l" href="#/jeux"><span class="t">${e(j.nom)}<small>${e(j.d)}</small></span><span class="d r">${j.plus}</span></a>`).join("")}
+      </section>`);
+  },
+  profil(r) {
+    const p = MP.profil;
+    const ligne = (a, b) => `<div class="l"><span class="t">${a}</span><span class="d">${b}</span></div>`;
+    return page(r, `<h1>${e(MP.nom)}</h1><p class="chapo">MP2I, groupe de colle ${p.groupe}.</p>
+      <section><span class="sc">Révisions</span>
+        ${ligne("Série en cours", `${p.serie} jours`)}${ligne("Rétention", `${p.retention} %`)}${ligne("Pricoups", p.pricoups)}</section>
+      <section><span class="sc">Réglages</span>
+        <button class="l" style="width:100%" data-act="theme"><span class="t">Thème</span><span class="d">${MP.sombre() ? "Sombre" : "Clair"}</span></button>
+        ${ligne("Rappel des fiches", "18 h")}
+        <a class="l" href="/maquettes"><span class="t">Autres maquettes</span><span class="d">→</span></a></section>`,
+      `<header class="tete"><a class="sc" style="padding-left:0" href="#/">← Accueil</a></header>`);
+  },
+};
+MP.start((r) => ecrans[r.nom](r));
+</script>
+</body>
+</html>

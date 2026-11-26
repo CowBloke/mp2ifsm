@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Affiche — maquette 5</title>
+<script>try{var t=localStorage.getItem('mp2-maquette-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="stylesheet" href="/maquettes/commun.css">
+<style>
+/* Affiche : grands chiffres, aplats de couleur, filets épais. Rien d'autre. */
+:root { --fond: #ffffff; --texte: #0a0a0a; --gris: #77777a; --bleu: #1f3bf2; }
+.dark { --fond: #0a0a0a; --texte: #f5f5f2; --gris: #8a8a8e; --bleu: #3d59ff; color-scheme: dark; }
+body { background: var(--fond); color: var(--texte); font: 500 16px/1.35 Geist, system-ui, sans-serif; }
+.cap { font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.page { padding-bottom: calc(env(safe-area-inset-bottom) + 64px); }
+.bandeau { display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top) + 16px) 20px 16px; border-bottom: 2px solid var(--texte); }
+.bandeau a { padding: 6px 0; }
+.bloc { display: block; padding: 22px 20px; border-bottom: 2px solid var(--texte); position: relative; }
+.bloc.b { background: var(--bleu); color: #fff; }
+.bloc.n { background: var(--texte); color: var(--fond); }
+a.bloc:active, a.rang:active, a.tuile:active { filter: brightness(.88); }
+.geant { display: block; font-size: 176px; line-height: .78; font-weight: 800; letter-spacing: -.07em; margin: 18px 0 22px -8px; font-variant-numeric: tabular-nums; }
+.grand { display: block; font-size: 76px; line-height: .9; font-weight: 800; letter-spacing: -.05em; margin: 10px 0 12px -3px; font-variant-numeric: tabular-nums; }
+.bloc strong { font-size: 22px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; display: block; }
+.bloc .fl { position: absolute; right: 20px; bottom: 18px; font-size: 40px; font-weight: 300; line-height: 1; }
+h1 { font-size: min(68px, 15.5vw); line-height: .9; font-weight: 800; letter-spacing: -.055em; padding: 34px 20px 22px 17px; border-bottom: 2px solid var(--texte); overflow-wrap: anywhere; }
+h1 small { display: block; font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); margin: 0 0 14px 3px; line-height: 1.2; }
+.rang { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 2px solid var(--texte); width: 100%; min-height: 76px; position: relative; }
+.rang .j { width: 54px; flex: none; font-size: 40px; font-weight: 800; letter-spacing: -.05em; line-height: .9; font-variant-numeric: tabular-nums; }
+.rang .j small { display: block; font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; margin-top: 6px; color: var(--gris); }
+.rang .t { flex: 1; min-width: 0; font-size: 19px; font-weight: 720; letter-spacing: -.02em; line-height: 1.15; }
+.rang .t small { display: block; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--gris); margin-top: 4px; }
+.rang .d { flex: none; font-weight: 750; font-variant-numeric: tabular-nums; }
+.rang .d.x { font-size: 40px; font-weight: 800; letter-spacing: -.05em; line-height: 1; }
+.rang.m { padding-left: 34px; }
+.rang.m::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: oklch(.6 .21 var(--t)); }
+.rang.mot { font-size: 21px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; }
+.grille { display: grid; grid-template-columns: 1fr 1fr; }
+.tuile { aspect-ratio: 1; padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; background: oklch(.6 .21 var(--t)); color: #fff; border-bottom: 2px solid var(--texte); }
+.tuile:nth-child(odd) { border-right: 2px solid var(--texte); }
+.tuile b { font-size: 76px; font-weight: 800; letter-spacing: -.05em; line-height: .8; }
+.tuile span { font-size: 19px; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
+.jeu { font-size: 44px; font-weight: 800; letter-spacing: -.05em; line-height: .95; }
+
+nav { position: fixed; inset: auto 0 0; z-index: 5; background: var(--texte); color: var(--fond); }
+nav ul { max-width: 30rem; margin: 0 auto; display: flex; padding-bottom: env(safe-area-inset-bottom); }
+nav li { flex: 1 1 auto; }
+nav a { display: block; text-align: center; padding: 23px 4px; font-size: 11px; }
+nav a[aria-current] { background: var(--bleu); color: #fff; }
+
+.rev { min-height: 100dvh; display: flex; flex-direction: column; background: oklch(.6 .21 var(--t)); color: #fff; transition: background .2s; }
+.rev.vue, .rev.fin { background: var(--fond); color: var(--texte); }
+.rev .bandeau { border-color: currentColor; }
+.carte { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 28px 20px; }
+.carte p { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -.045em; text-wrap: balance; }
+.carte .q { font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; line-height: 1.3; color: var(--gris); margin-bottom: 18px; text-wrap: wrap; }
+.vue .carte p:last-child { animation: pose .22s cubic-bezier(.2, .9, .2, 1) both; }
+@keyframes pose { from { transform: translateY(18px); opacity: 0; } }
+.notes { display: flex; border-top: 2px solid currentColor; padding-bottom: env(safe-area-inset-bottom); }
+.notes > * { flex: 1; height: 84px; display: grid; place-items: center; text-align: center; }
+.notes > * + * { border-left: 2px solid currentColor; }
+.notes button:active { background: var(--texte); color: var(--fond); }
+.notes .ok { background: var(--bleu); color: #fff; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/maquettes/commun.js"></script>
+<script>
+const { e, mat } = MP;
+const ONGLETS = [["accueil", "#/", "Accueil"], ["fiches", "#/fiches", "Fiches"], ["colles", "#/colles", "Colles"], ["documents", "#/documents", "Docs"], ["jeux", "#/jeux", "Jeux"]];
+const nav = (r) => `<nav aria-label="Navigation"><ul>${ONGLETS.map(([n, h, l]) =>
+  `<li><a class="cap" href="${h}"${r.nom === n ? ' aria-current="page"' : ""}>${l}</a></li>`).join("")}</ul></nav>`;
+const page = (r, corps) => `<main class="page">${corps}</main>${nav(r)}`;
+const deux = (n) => String(n).padStart(2, "0");
+
+const ecrans = {
+  accueil(r) {
+    const n = MP.total(), p = MP.prochain(), s = MP.semaine[0];
+    return page(r, `<div class="bandeau cap"><span>MP2I/FSM</span><a href="#/profil">${e(MP.nom)} →</a></div>
+      ${n > 0 ? `<a class="bloc b" href="#/reviser/${p.slug}"><span class="cap">${MP.auj.jour} ${MP.auj.num} ${MP.auj.mois}</span><b class="geant">${n}</b><strong>cartes<br>à réviser</strong><span class="fl">→</span></a>`
+        : `<a class="bloc b" href="#/fiches"><span class="cap">${MP.auj.jour} ${MP.auj.num} ${MP.auj.mois}</span><b class="geant">0</b><strong>carte à réviser.<br>Tout est à jour.</strong></a>`}
+      <a class="bloc n" href="#/colles"><span class="cap">${s.rel}</span><b class="grand">${s.h}</b><strong>${e(s.titre)}</strong><span style="opacity:.6">${e(s.qui)} · salle ${s.salle}</span><span class="fl">→</span></a>
+      <div class="rang mot">${e(MP.message)}</div>
+      ${MP.semaine.slice(1).map((x) => `<div class="rang"><span class="j">${deux(x.num)}<small>${x.abr}</small></span>
+        <span class="t">${e(x.titre)}<small>${mat[x.m].nom}</small></span><span class="d">${x.h}</span></div>`).join("")}`);
+  },
+  fiches(r) {
+    return page(r, `<h1><small>${MP.total() ? `${MP.total()} cartes à revoir` : "Tout est à jour"}</small>Fiches</h1>
+      ${MP.paquets.map((p) => `<a class="rang m" style="--t:${mat[p.m].t}" href="#/reviser/${p.slug}"><span class="t">${e(p.titre)}<small>${mat[p.m].nom} · ${p.n} cartes</small></span>
+        ${MP.aVoir(p) ? `<span class="d x">${MP.aVoir(p)}</span>` : ""}</a>`).join("")}`);
+  },
+  reviser() {
+    const s = MP.session;
+    const haut = (d) => `<div class="bandeau cap"><a href="#/fiches">← Fiches</a><span>${d}</span></div>`;
+    if (s.fini) {
+      const p = MP.prochain();
+      return `<main class="rev fin">${haut("Fin")}<div class="carte"><p class="q">${e(s.p.titre)}</p><p>Terminé.${p ? `<br>Encore ${MP.total()}.` : ""}</p></div>
+        <div class="notes"><a class="cap ok" href="${p ? `#/reviser/${p.slug}` : "#/"}">${p ? `Continuer · ${e(p.titre)} →` : "Accueil →"}</a></div></main>`;
+    }
+    const c = s.cartes[s.i];
+    return `<main class="rev${s.vue ? " vue" : ""}" style="--t:${mat[s.p.m].t}">${haut(`${deux(s.i + 1)} / ${deux(s.cartes.length)}`)}
+      <button class="carte" data-act="reveal">${s.vue ? `<p class="q">${e(c.q)}</p><p>${e(c.r)}</p>` : `<p>${e(c.q)}</p>`}</button>
+      <div class="notes">${s.vue
+        ? ["Encore", "Difficile", "Correct", "Facile"].map((g) => `<button class="cap" data-act="grade">${g}</button>`).join("")
+        : `<button class="cap" data-act="reveal">Voir la réponse</button>`}</div></main>`;
+  },
+  colles(r) {
+    return page(r, `<h1><small>Groupe ${MP.profil.groupe} · semestre 1</small>Colles</h1>
+      ${MP.colles.map((c, i) => `<div class="rang${i === 0 && c.j === 0 ? " bloc b" : ""}"><span class="j">${deux(c.num)}<small${i === 0 && c.j === 0 ? ' style="color:inherit"' : ""}>${c.abr}</small></span>
+        <span class="t">${mat[c.m].nom}<small${i === 0 && c.j === 0 ? ' style="color:inherit;opacity:.75"' : ""}>${e(c.qui)} · salle ${c.salle}</small></span><span class="d">${c.h}</span></div>`).join("")}`);
+  },
+  documents(r) {
+    if (r.arg && MP.docs[r.arg]) {
+      return page(r, `<div class="bandeau cap"><a href="#/documents">← Documents</a><span>${MP.docs[r.arg].length}</span></div>
+        <h1 style="font-size:52px">${mat[r.arg].nom}</h1>
+        ${MP.docs[r.arg].map((d) => `<a class="rang m" style="--t:${mat[r.arg].t}" href="#/documents/${r.arg}"><span class="t">${e(d.nom)}<small>${d.t} · ${d.poids} · ${d.q}</small></span><span class="d">↓</span></a>`).join("")}`);
+    }
+    return page(r, `<h1><small>Par matière</small>Documents</h1>
+      <div class="grille">${Object.keys(MP.docs).map((m) => `<a class="tuile" style="--t:${mat[m].t}" href="#/documents/${m}"><b>${MP.docs[m].length}</b><span>${mat[m].nom}</span></a>`).join("")}</div>`);
+  },
+  jeux(r) {
+    return page(r, `<h1><small>Pour souffler</small>Jeux</h1>
+      ${MP.jeux.map((j, i) => `<a class="rang${i === 0 ? " bloc b" : ""}" href="#/jeux"><span class="t jeu">${e(j.nom)}<small${i === 0 ? ' style="color:inherit;opacity:.75"' : ""}>${e(j.d)}</small></span><span class="d cap">${j.plus}</span></a>`).join("")}`);
+  },
+  profil(r) {
+    const p = MP.profil;
+    return page(r, `<div class="bandeau cap"><a href="#/">← Accueil</a><span>Groupe ${p.groupe}</span></div>
+      <h1>${e(MP.nom)}</h1>
+      <div class="grille"><div class="tuile" style="--t:262"><b>${p.serie}</b><span>jours<br>de série</span></div><div class="tuile" style="--t:155"><b>${p.retention}</b><span>% de<br>rétention</span></div></div>
+      <button class="rang" data-act="theme"><span class="t">Thème</span><span class="d cap">${MP.sombre() ? "Sombre" : "Clair"}</span></button>
+      <div class="rang"><span class="t">Rappel des fiches</span><span class="d cap">18 h</span></div>
+      <div class="rang"><span class="t">Pricoups</span><span class="d cap">${p.pricoups}</span></div>
+      <a class="rang" href="/maquettes"><span class="t">Autres maquettes</span><span class="d">→</span></a>`);
+  },
+};
+MP.start((r) => ecrans[r.nom](r));
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Focus — maquette 4</title>
+<script>try{var t=localStorage.getItem('mp2-maquette-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="stylesheet" href="/maquettes/commun.css">
+<style>
+/* Focus : une seule chose à l'écran, pas d'onglets, un bouton de menu. */
+:root { --fond: #f7f6f3; --texte: #18181b; --gris: #8a8a90; --trait: #dddcd6; --accent: oklch(0.63 0.19 45); --sur: #fff; --lueur: oklch(0.63 0.19 45 / .13); }
+.dark { --fond: #09090b; --texte: #f4f4f5; --gris: #74747c; --trait: #26262a; --accent: oklch(0.83 0.15 78); --sur: #09090b; --lueur: oklch(0.83 0.15 78 / .14); color-scheme: dark; }
+body { background: var(--fond); color: var(--texte); font: 400 16px/1.45 Geist, system-ui, sans-serif; }
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(110% 55% at 50% -12%, var(--lueur), transparent 72%); }
+.sc { font-size: 12px; font-weight: 560; letter-spacing: .09em; text-transform: uppercase; color: var(--gris); }
+.page { position: relative; padding: calc(env(safe-area-inset-top) + 26px) 26px 140px; }
+h1 { font-size: 44px; line-height: 1.05; font-weight: 300; letter-spacing: -.035em; text-wrap: balance; }
+h1 b { font-weight: 300; color: var(--accent); }
+.maintenant { padding: 15vh 0 9vh; }
+.maintenant .sc { display: block; margin-bottom: 14px; color: var(--accent); }
+.maintenant p { margin-top: 14px; color: var(--gris); font-size: 17px; }
+.bouton { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 28px; margin-top: 30px; border-radius: 99px; background: var(--accent); color: var(--sur); font-weight: 600; font-size: 17px; transition: transform .15s; }
+.bouton:active { transform: scale(.96); }
+.titre { padding: 7vh 0 5vh; }
+.titre p { margin-top: 10px; color: var(--gris); font-size: 17px; }
+.titre a.sc { display: inline-block; padding: 8px 0; margin-bottom: 14px; }
+
+/* Fil du temps : une ligne, des points. */
+.fil { position: relative; margin-top: 18px; padding-left: 26px; }
+.fil::before { content: ""; position: absolute; left: 3px; top: 10px; bottom: 10px; width: 1px; background: var(--trait); }
+.fil li { position: relative; padding: 13px 0; }
+.fil li::before { content: ""; position: absolute; left: -26px; top: 20px; width: 7px; height: 7px; border-radius: 50%; background: var(--fond); box-shadow: 0 0 0 1px var(--gris); }
+.fil li.ici::before { background: var(--accent); box-shadow: 0 0 0 5px var(--lueur); }
+.fil .sc { display: block; margin-bottom: 3px; }
+.fil strong { font-weight: 500; font-size: 18px; letter-spacing: -.01em; }
+.fil small { display: block; color: var(--gris); font-size: 15px; }
+.semaine { margin-top: 44px; } .semaine:first-of-type { margin-top: 0; }
+
+.rang { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 17px 0; width: 100%; transition: opacity .15s; }
+.rang:active { opacity: .45; }
+.rang .t { font-size: 21px; font-weight: 400; letter-spacing: -.015em; min-width: 0; }
+.rang .t small { display: block; font-size: 15px; color: var(--gris); letter-spacing: 0; margin-top: 2px; }
+.rang .d { flex: none; color: var(--gris); font-variant-numeric: tabular-nums; }
+.rang .d.a { color: var(--accent); font-size: 21px; }
+.chiffres { display: flex; gap: 34px; margin-bottom: 26px; }
+.chiffres b { display: block; font-size: 38px; font-weight: 300; letter-spacing: -.03em; line-height: 1.1; }
+
+/* Menu : un bouton flottant, puis tout l'écran. */
+.menu-b { position: fixed; z-index: 20; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 22px); transform: translateX(-50%); height: 52px; padding: 0 24px; border-radius: 99px;
+  display: flex; align-items: center; gap: 10px; font-weight: 560; font-size: 15px; background: var(--texte); color: var(--fond); box-shadow: 0 10px 34px rgb(0 0 0 / .22); transition: transform .15s; }
+.menu-b:active { transform: translateX(-50%) scale(.95); }
+.menu-b i { width: 16px; height: 8px; border: solid currentColor; border-width: 1.5px 0; transition: all .2s; }
+.menu .menu-b i { height: 0; border-bottom-width: 0; }
+.menu-b .f, .menu .menu-b .o { display: none; } .menu .menu-b .f { display: inline; }
+.voile { position: fixed; inset: 0; z-index: 10; background: color-mix(in srgb, var(--fond) 86%, transparent); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease; display: flex; }
+.menu .voile { opacity: 1; pointer-events: auto; }
+.voile ul { max-width: 30rem; width: 100%; margin: auto auto 0; padding: 0 26px calc(env(safe-area-inset-bottom) + 104px); }
+.voile a { display: flex; align-items: baseline; justify-content: space-between; padding: 9px 0; font-size: 38px; font-weight: 300; letter-spacing: -.03em; color: var(--gris);
+  opacity: 0; transform: translateY(14px); transition: opacity .28s ease, transform .28s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i) * 28ms); }
+.menu .voile a { opacity: 1; transform: none; }
+.voile a[aria-current] { color: var(--texte); }
+.voile a span { font-size: 14px; letter-spacing: 0; font-weight: 500; color: var(--accent); }
+
+/* Révision */
+.rev { position: relative; min-height: 100dvh; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 22px) 26px calc(env(safe-area-inset-bottom) + 26px); }
+.haut { display: flex; align-items: center; justify-content: space-between; }
+.haut a { padding: 8px 12px 8px 0; }
+.points { display: flex; gap: 6px; }
+.points i { width: 18px; height: 3px; border-radius: 2px; background: var(--trait); transition: background .3s; }
+.points i.f { background: var(--accent); }
+.carte { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; padding: 30px 0; }
+.carte h1 { font-size: 34px; line-height: 1.16; transition: all .25s ease; }
+.carte.vue h1 { font-size: 17px; font-weight: 400; letter-spacing: 0; color: var(--gris); }
+.carte .rep { margin-top: 16px; font-size: 30px; line-height: 1.2; font-weight: 300; letter-spacing: -.025em; text-wrap: balance; animation: vient .35s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes vient { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
+.notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.notes button { height: 56px; border-radius: 99px; text-align: center; font-size: 14px; font-weight: 540; box-shadow: inset 0 0 0 1px var(--trait); transition: transform .12s; }
+.notes button:active { transform: scale(.94); }
+.notes button.p { background: var(--accent); color: var(--sur); box-shadow: none; }
+.indice { height: 56px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/maquettes/commun.js"></script>
+<script>
+const { e, mat } = MP;
+const MENU = [["accueil", "#/", "Accueil", () => ""], ["fiches", "#/fiches", "Fiches", () => MP.total() || ""], ["colles", "#/colles", "Colles", () => MP.colles[0].j === 0 ? MP.colles[0].h : ""],
+  ["documents", "#/documents", "Documents", () => ""], ["jeux", "#/jeux", "Jeux", () => ""], ["profil", "#/profil", "Profil", () => ""]];
+const menu = (r) => `<div class="voile"><ul>${MENU.map(([n, h, l, c], i) =>
+  `<li><a href="${h}" style="--i:${i}"${r.nom === n ? ' aria-current="page"' : ""}>${l}<span>${c()}</span></a></li>`).join("")}</ul></div>
+  <button class="menu-b" data-act="toggle" aria-label="Menu"><i></i><span class="o">Menu</span><span class="f">Fermer</span></button>`;
+const page = (r, corps) => `<main class="page">${corps}</main>${menu(r)}`;
+const titre = (t, sous, retour) => `<header class="titre">${retour ? `<a class="sc" href="${retour[0]}">← ${retour[1]}</a>` : ""}<h1>${t}</h1>${sous ? `<p>${sous}</p>` : ""}</header>`;
+
+const ecrans = {
+  accueil(r) {
+    const n = MP.total(), p = MP.prochain();
+    return page(r, `<span class="sc">${MP.auj.jour} ${MP.auj.num} ${MP.auj.mois}</span>
+      <section class="maintenant"><span class="sc">Maintenant</span>
+        ${n > 0 ? `<h1><b>${n} cartes</b><br>à revoir.</h1><p>${e(p.titre)} d’abord. Quatre minutes environ.</p><a class="bouton" href="#/reviser/${p.slug}">Commencer</a>`
+          : `<h1>Rien à revoir.<br><b>Bien joué, ${e(MP.nom)}.</b></h1><p>Tes fiches sont à jour jusqu’à demain.</p>`}
+      </section>
+      <span class="sc">Ensuite</span>
+      <ul class="fil"><li><span class="sc">La classe</span><strong>${e(MP.message)}</strong></li>
+      ${MP.semaine.map((x) => `<li${x.j === 0 ? ' class="ici"' : ""}><span class="sc">${x.rel} · ${x.h}</span><strong>${e(x.titre)}</strong>
+        <small>${x.salle ? `${e(x.qui)}, salle ${x.salle}` : mat[x.m].nom}</small></li>`).join("")}</ul>`);
+  },
+  fiches(r) {
+    const n = MP.total();
+    return page(r, `${titre("Fiches", n ? `${n} cartes à revoir aujourd’hui.` : "Tout est à jour.")}
+      ${MP.paquets.map((p) => `<a class="rang" href="#/reviser/${p.slug}"><span class="t">${e(p.titre)}<small>${mat[p.m].nom} · ${p.n} cartes</small></span>
+        ${MP.aVoir(p) ? `<span class="d a">${MP.aVoir(p)}</span>` : ""}</a>`).join("")}`);
+  },
+  reviser() {
+    const s = MP.session;
+    const haut = `<div class="haut"><a class="sc" href="#/fiches">Fermer</a><div class="points">${s.cartes.map((_, i) => `<i${i < s.i + (s.vue ? 1 : 0) ? ' class="f"' : ""}></i>`).join("")}</div></div>`;
+    if (s.fini) {
+      const p = MP.prochain();
+      return `<main class="rev">${haut}<div class="carte"><h1>Terminé.</h1>
+        <p class="maintenant" style="padding:14px 0 0;color:var(--gris);font-size:17px">${p ? `Encore ${MP.total()} cartes. ${e(p.titre)} ensuite.` : "Plus rien à revoir aujourd’hui."}</p>
+        <div><a class="bouton" href="${p ? `#/reviser/${p.slug}` : "#/"}">${p ? "Continuer" : "Retour à l’accueil"}</a></div></div></main>`;
+    }
+    const c = s.cartes[s.i];
+    return `<main class="rev">${haut}
+      <button class="carte${s.vue ? " vue" : ""}" data-act="reveal"><h1>${e(c.q)}</h1>${s.vue ? `<p class="rep">${e(c.r)}</p>` : ""}</button>
+      ${s.vue ? `<div class="notes">${["Encore", "Difficile", "Correct", "Facile"].map((g) => `<button data-act="grade"${g === "Correct" ? ' class="p"' : ""}>${g}</button>`).join("")}</div>`
+        : `<p class="indice sc">Toucher l’écran pour la réponse</p>`}</main>`;
+  },
+  colles(r) {
+    const sems = [...new Set(MP.colles.map((c) => c.sem))];
+    return page(r, `${titre("Colles", `Groupe ${MP.profil.groupe}, premier semestre.`)}
+      ${sems.map((sm) => `<section class="semaine"><span class="sc">${sm}</span><ul class="fil">${MP.colles.filter((c) => c.sem === sm).map((c) =>
+        `<li${c.j === 0 ? ' class="ici"' : ""}><span class="sc">${c.jour} ${c.num} · ${c.h}</span><strong>${mat[c.m].nom}</strong><small>${e(c.qui)}, salle ${c.salle}</small></li>`).join("")}</ul></section>`).join("")}`);
+  },
+  documents(r) {
+    if (r.arg && MP.docs[r.arg]) {
+      return page(r, `${titre(mat[r.arg].nom, "", ["#/documents", "Documents"])}
+        ${MP.docs[r.arg].map((d) => `<a class="rang" href="#/documents/${r.arg}"><span class="t">${e(d.nom)}<small>${d.t} · ${d.poids}</small></span><span class="d">${d.q}</span></a>`).join("")}`);
+    }
+    return page(r, `${titre("Documents", "Cours, sujets et corrigés de la classe.")}
+      ${Object.keys(MP.docs).map((m) => `<a class="rang" href="#/documents/${m}"><span class="t">${mat[m].nom}</span><span class="d">${MP.docs[m].length}</span></a>`).join("")}`);
+  },
+  jeux(r) {
+    return page(r, `${titre("Jeux", "Pour souffler entre deux chapitres.")}
+      ${MP.jeux.map((j) => `<a class="rang" href="#/jeux"><span class="t">${e(j.nom)}<small>${e(j.d)}</small></span><span class="d" style="color:var(--accent)">${j.plus}</span></a>`).join("")}`);
+  },
+  profil(r) {
+    const p = MP.profil;
+    return page(r, `${titre(e(MP.nom), `MP2I, groupe de colle ${p.groupe}.`)}
+      <div class="chiffres"><div><b>${p.serie}</b><span class="sc">jours de série</span></div><div><b>${p.retention} %</b><span class="sc">rétention</span></div></div>
+      <button class="rang" data-act="theme"><span class="t">Thème</span><span class="d">${MP.sombre() ? "Sombre" : "Clair"}</span></button>
+      <div class="rang"><span class="t">Rappel des fiches</span><span class="d">18 h</span></div>
+      <div class="rang"><span class="t">Pricoups</span><span class="d">${p.pricoups}</span></div>
+      <a class="rang" href="/maquettes"><span class="t">Autres maquettes</span><span class="d">→</span></a>`);
+  },
+};
+MP.start((r) => ecrans[r.nom](r));
+</script>
+</body>
+</html>

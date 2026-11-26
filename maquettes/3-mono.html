@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mono — maquette 3</title>
+<script>try{var t=localStorage.getItem('mp2-maquette-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="stylesheet" href="/maquettes/commun.css">
+<style>
+/* Mono : une seule police à chasse fixe, des colonnes alignées, un vert. */
+:root { --fond: #fbfbf9; --texte: #131311; --gris: #8c8c86; --filet: #e3e3de; --vert: oklch(0.52 0.16 152); }
+.dark { --fond: #0b0b0a; --texte: #e6e6e0; --gris: #70706a; --filet: #232321; --vert: oklch(0.82 0.21 152); color-scheme: dark; }
+body { background: var(--fond); color: var(--texte); font: 400 13.5px/1.6 "Geist Mono", ui-monospace, Menlo, monospace; font-variant-ligatures: none; }
+.page { padding: calc(env(safe-area-inset-top) + 18px) 20px 110px; }
+.barre { display: flex; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--texte); }
+.barre b { font-weight: 600; } .barre a { color: var(--gris); }
+h1 { font-size: 13.5px; font-weight: 400; margin: 28px 0 20px; color: var(--gris); }
+h1 b { color: var(--texte); font-weight: 600; }
+h1::before { content: "~ "; color: var(--vert); }
+h2 { font-size: 13.5px; font-weight: 400; color: var(--gris); margin: 32px 0 6px; display: flex; gap: 10px; align-items: center; }
+h2::before { content: "#"; color: var(--vert); }
+h2::after { content: ""; flex: 1; height: 1px; background: var(--filet); }
+.go { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: var(--texte); color: var(--fond); font-weight: 600; }
+.go span:last-child { font-weight: 400; }
+.go:active { background: var(--vert); }
+.mot { margin-top: 16px; padding-left: 2ch; text-indent: -2ch; }
+.mot::before { content: "> "; color: var(--vert); }
+.mot span { color: var(--gris); }
+.l { display: flex; align-items: baseline; gap: 1ch; padding: 9px 0; width: 100%; }
+.l .q { width: 12ch; flex: none; color: var(--gris); }
+.l .q.ici { color: var(--vert); }
+.l .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l .p { flex: 1; min-width: 2ch; border-bottom: 1px dotted var(--gris); opacity: .5; transform: translateY(-4px); }
+.l .d { flex: none; color: var(--gris); }
+.l .d.v { color: var(--vert); }
+a.l:active .t, button.l:active .t { color: var(--vert); }
+.sous { color: var(--gris); padding: 0 0 6px 13ch; margin-top: -7px; }
+.paquet { display: block; padding: 11px 0; border-bottom: 1px solid var(--filet); }
+.paquet div { display: flex; justify-content: space-between; gap: 2ch; }
+.paquet div + div { color: var(--gris); margin-top: 2px; }
+.paquet .v { color: var(--vert); }
+.bloc { letter-spacing: -1px; } .bloc b { color: var(--vert); font-weight: 400; }
+details summary { list-style: none; cursor: pointer; padding: 9px 0; display: flex; justify-content: space-between; }
+details summary::-webkit-details-marker { display: none; }
+details summary b { font-weight: 600; } details summary span { color: var(--gris); }
+details[open] summary b::before { content: "▾ "; color: var(--vert); } details:not([open]) summary b::before { content: "▸ "; color: var(--gris); }
+.arbre { display: flex; gap: 1ch; padding: 4px 0; }
+.arbre i { font-style: normal; color: var(--gris); flex: none; } .arbre .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .arbre .d { color: var(--gris); flex: none; }
+
+nav { position: fixed; inset: auto 0 0; z-index: 5; background: var(--fond); border-top: 1px solid var(--texte); }
+nav ul { max-width: 30rem; margin: 0 auto; display: flex; justify-content: space-between; padding: 0 12px env(safe-area-inset-bottom); }
+nav a { display: block; padding: 17px 0 19px; color: var(--gris); }
+nav a::before { content: "["; } nav a::after { content: "]"; }
+nav a::before, nav a::after { color: transparent; }
+nav a[aria-current] { color: var(--texte); font-weight: 600; }
+nav a[aria-current]::before, nav a[aria-current]::after { color: var(--vert); }
+
+.rev { min-height: 100dvh; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 20px); }
+.carte { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 24px 0; }
+.carte div { display: flex; gap: 2ch; }
+.carte i { font-style: normal; color: var(--vert); flex: none; font-weight: 600; }
+.carte p { font-size: 19px; line-height: 1.45; }
+.carte .rep { animation: tape .2s steps(4) both; }
+@keyframes tape { from { opacity: 0; } }
+.curseur { display: inline-block; width: 1ch; height: 1.1em; background: var(--vert); vertical-align: text-bottom; animation: clignote 1s steps(1) infinite; }
+@keyframes clignote { 50% { opacity: 0; } }
+.touches { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--texte); }
+.touches button { padding: 16px 14px; }
+.touches button:nth-child(odd) { border-right: 1px solid var(--texte); }
+.touches button:nth-child(n+3) { border-top: 1px solid var(--texte); }
+.touches button:only-child { grid-column: span 2; border: 0; text-align: center; }
+.touches button:active { background: var(--texte); color: var(--fond); }
+.touches b { color: var(--vert); font-weight: 600; margin-right: 1ch; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="/maquettes/commun.js"></script>
+<script>
+const { e, mat } = MP;
+const bas = (s) => e(String(s).toLowerCase());
+const ONGLETS = [["accueil", "#/", "accueil"], ["fiches", "#/fiches", "fiches"], ["colles", "#/colles", "colles"], ["documents", "#/documents", "docs"], ["jeux", "#/jeux", "jeux"]];
+const nav = (r) => `<nav aria-label="Navigation"><ul>${ONGLETS.map(([n, h, l]) =>
+  `<li><a href="${h}"${r.nom === n ? ' aria-current="page"' : ""}>${l}</a></li>`).join("")}</ul></nav>`;
+const barre = (g = "mp2i/fsm", d = `<a href="#/profil">@${bas(MP.nom)}</a>`) => `<div class="barre"><b>${g}</b>${d}</div>`;
+const page = (r, corps) => `<main class="page">${barre()}${corps}</main>${nav(r)}`;
+const ligne = (q, titre, d, o = {}) => `<${o.href ? `a href="${o.href}"` : "div"} class="l">${q !== null ? `<span class="q${o.ici ? " ici" : ""}">${q}</span>` : ""}<span class="t">${titre}</span><span class="p"></span><span class="d${o.v ? " v" : ""}">${d}</span></${o.href ? "a" : "div"}>`;
+const blocs = (pc) => { const n = Math.round(pc / 10); return `<span class="bloc"><b>${"█".repeat(n)}</b>${"░".repeat(10 - n)}</span>`; };
+
+const ecrans = {
+  accueil(r) {
+    const n = MP.total(), p = MP.prochain();
+    return page(r, `<h1>${MP.salut.toLowerCase()}, <b>${bas(MP.nom)}</b> — ${MP.auj.abr} ${MP.auj.num} ${MP.auj.mois.slice(0, 3)}.</h1>
+      ${n > 0 ? `<a class="go" href="#/reviser/${p.slug}"><span>réviser</span><span>${n} cartes →</span></a>`
+        : `<a class="go" href="#/fiches"><span>fiches</span><span>à jour ✓</span></a>`}
+      <p class="mot">${e(MP.message)} <span>— la classe</span></p>
+      <h2>cette semaine</h2>
+      ${MP.semaine.map((x) => ligne(x.j < 2 ? x.rel.toLowerCase() : `${x.abr} ${x.num}`, bas(x.titre), x.h, { ici: x.j === 0 })
+        + (x.salle ? `<div class="sous">${bas(x.qui)} · ${x.salle.toLowerCase()}</div>` : "")).join("")}
+      <h2>ailleurs</h2>
+      ${ligne(null, "marché · ds n°4 > 10 ?", "oui 62 %", { href: "#/jeux", v: true })}
+      ${ligne(null, "documents · 2 nouveaux", "→", { href: "#/documents" })}`);
+  },
+  fiches(r) {
+    return page(r, `<h1><b>fiches</b> — ${MP.total() ? `${MP.total()} cartes à revoir` : "tout est à jour"}.</h1>
+      ${Object.keys(mat).map((m) => [m, MP.paquets.filter((p) => p.m === m)]).filter(([, l]) => l.length).map(([m, l]) => `<h2>${bas(mat[m].nom)}</h2>
+        ${l.map((p) => `<a class="paquet" href="#/reviser/${p.slug}"><div><span>${bas(p.titre)}</span>${MP.aVoir(p) ? `<span class="v">${MP.aVoir(p)} dues</span>` : `<span>ok</span>`}</div>
+          <div>${blocs((p.n * 7) % 55 + 35)}<span>${p.n} cartes</span></div></a>`).join("")}`).join("")}`);
+  },
+  reviser() {
+    const s = MP.session;
+    const haut = barre(`<a href="#/fiches">← ${bas(s.p.titre)}</a>`, `<span>${s.fini ? "fin" : `${s.i + 1}/${s.cartes.length}`}</span>`);
+    if (s.fini) {
+      const p = MP.prochain();
+      return `<main class="rev">${haut}<div class="carte"><div><i>✓</i><p>paquet terminé.<br><span style="color:var(--gris)">${p ? `reste ${MP.total()} cartes ailleurs.` : "plus rien à revoir aujourd’hui."}</span></p></div></div>
+        <div class="touches"><a class="go" href="${p ? `#/reviser/${p.slug}` : "#/"}" style="grid-column:span 2"><span>${p ? bas(p.titre) : "accueil"}</span><span>→</span></a></div></main>`;
+    }
+    const c = s.cartes[s.i];
+    return `<main class="rev">${haut}
+      <button class="carte" data-act="reveal"><div><i>Q</i><p>${e(c.q)}</p></div>
+        <div>${s.vue ? `<i>R</i><p class="rep">${e(c.r)}</p>` : `<i>R</i><p><span class="curseur"></span></p>`}</div></button>
+      <div class="touches">${s.vue
+        ? ["encore", "difficile", "correct", "facile"].map((g, i) => `<button data-act="grade"><b>${i + 1}</b>${g}</button>`).join("")
+        : `<button data-act="reveal"><b>espace</b>afficher la réponse</button>`}</div></main>`;
+  },
+  colles(r) {
+    const sems = [...new Set(MP.colles.map((c) => c.sem))];
+    return page(r, `<h1><b>colles</b> — groupe ${MP.profil.groupe}, semestre 1.</h1>
+      ${sems.map((sm) => `<h2>${sm.toLowerCase()}</h2>${MP.colles.filter((c) => c.sem === sm).map((c) =>
+        ligne(`${c.abr} ${c.num}`, bas(mat[c.m].nom), c.h, { ici: c.j === 0 }) + `<div class="sous">${bas(c.qui)} · ${c.salle.toLowerCase()}</div>`).join("")}`).join("")}`);
+  },
+  documents(r) {
+    return page(r, `<h1><b>documents</b> — tout le dépôt sur une page.</h1>
+      ${Object.keys(MP.docs).map((m, i) => { const l = MP.docs[m]; return `<details${i < 2 ? " open" : ""}><summary><b>${bas(mat[m].court)}/</b><span>${l.length}</span></summary>
+        ${l.map((d, k) => `<a class="arbre" href="#/documents"><i>${k === l.length - 1 ? "└─" : "├─"}</i><span class="t">${bas(d.nom)}</span><span class="d">${d.poids.toLowerCase()}</span></a>`).join("")}</details>`; }).join("")}`);
+  },
+  jeux(r) {
+    return page(r, `<h1><b>jeux</b> — pour souffler.</h1>
+      ${MP.jeux.map((j) => ligne(null, bas(j.nom), j.plus ? j.plus.toLowerCase() : "→", { href: "#/jeux", v: !!j.plus }) + `<div class="sous" style="padding-left:0">${bas(j.d)}</div>`).join("")}`);
+  },
+  profil(r) {
+    const p = MP.profil;
+    return page(r, `<h1><b>@${bas(MP.nom)}</b> — mp2i, groupe ${p.groupe}.</h1>
+      <h2>révisions</h2>
+      ${ligne(null, "série", `${p.serie} jours`)}${ligne(null, "rétention", `${p.retention} %`)}${ligne(null, "pricoups", p.pricoups)}
+      <h2>réglages</h2>
+      <button class="l" data-act="theme"><span class="t">thème</span><span class="p"></span><span class="d v">${MP.sombre() ? "sombre" : "clair"}</span></button>
+      ${ligne(null, "rappel des fiches", "18:00")}
+      ${ligne(null, "autres maquettes", "→", { href: "/maquettes" })}`);
+  },
+};
+MP.start((r) => ecrans[r.nom](r));
+</script>
+</body>
+</html>

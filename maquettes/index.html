@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquettes — mp2ifsm</title>
+<script>try{var t=localStorage.getItem('mp2-maquette-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="stylesheet" href="/maquettes/commun.css">
+<style>
+:root { --fond: #f4f4f2; --texte: #161616; --gris: #7d7d80; --cadre: #dcdcd8; }
+.dark { --fond: #0c0c0d; --texte: #f0f0ee; --gris: #85858a; --cadre: #2a2a2d; color-scheme: dark; }
+body { background: var(--fond); color: var(--texte); font: 400 16px/1.45 Geist, system-ui, sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 40px) 24px 64px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 40px; }
+h1 { font-size: 30px; font-weight: 640; letter-spacing: -.03em; }
+header p { color: var(--gris); margin-top: 6px; max-width: 34rem; }
+header button, header a { font-size: 14px; font-weight: 540; padding: 10px 16px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--cadre); white-space: nowrap; }
+.actions { display: flex; gap: 8px; flex: none; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 40px 24px; }
+.m { display: flex; flex-direction: column; }
+.m small { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--gris); }
+.m h2 { font-size: 22px; font-weight: 620; letter-spacing: -.02em; margin: 2px 0 6px; }
+.m p { color: var(--gris); font-size: 15px; min-height: 4.4em; }
+.tel { display: none; width: 260px; height: 533px; border-radius: 30px; overflow: hidden; box-shadow: 0 0 0 1px var(--cadre), 0 24px 60px -20px rgb(0 0 0 / .28); margin-top: 16px; background: var(--cadre); }
+.tel iframe { width: 390px; height: 800px; border: 0; transform: scale(.6667); transform-origin: 0 0; }
+.ouvrir { display: flex; justify-content: space-between; margin-top: 14px; padding: 14px 18px; border-radius: 16px; background: var(--texte); color: var(--fond); font-weight: 580; }
+@media (min-width: 720px) { .m p { min-height: 6em; } .tel { display: block; } .ouvrir { align-self: flex-start; width: 260px; } }
+@media (max-width: 719px) { header { flex-direction: column; align-items: flex-start; } .m p { min-height: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Cinq maquettes</h1>
+      <p>Cinq directions pour une refonte, chacune cliquable de bout en bout avec des données factices : accueil, fiches et révision, colles, documents, jeux, profil. Pensées pour le téléphone.</p></div>
+    <div class="actions"><button id="theme">Clair / sombre</button><a href="/">Retour au site</a></div>
+  </header>
+  <div class="grille" id="grille"></div>
+</main>
+<script>
+const M = [
+  ["Encre", "Une page imprimée : serif, filets fins, un seul rouge. L’accueil se lit comme une phrase dont les mots importants sont des liens."],
+  ["Calme", "Cartes douces sur fond chaud et barre flottante. La plus familière : une grande carte « à réviser », le reste en dessous."],
+  ["Mono", "Chasse fixe, colonnes alignées, tout en minuscules. Dense et rapide ; les documents tiennent en un seul arbre."],
+  ["Focus", "Une seule chose à l’écran : ce qu’il y a à faire maintenant, puis le fil de la semaine. Pas d’onglets, un bouton de menu."],
+  ["Affiche", "Grands chiffres, aplats de couleur, filets épais. Chaque écran se lit d’un coup d’œil, même de loin."],
+];
+const large = matchMedia("(min-width: 720px)").matches;
+document.getElementById("grille").innerHTML = M.map(([n, d], i) => `<article class="m"><small>0${i + 1}</small><h2>${n}</h2><p>${d}</p>
+  <div class="tel">${large ? `<iframe src="/maquettes/${i + 1}" title="Aperçu ${n}" loading="lazy"></iframe>` : ""}</div>
+  <a class="ouvrir" href="/maquettes/${i + 1}"><span>Ouvrir ${n}</span><span>→</span></a></article>`).join("");
+document.getElementById("theme").onclick = () => {
+  const d = !document.documentElement.classList.contains("dark");
+  document.documentElement.classList.toggle("dark", d);
+  try { localStorage.setItem("mp2-maquette-theme", d ? "dark" : "light"); } catch {}
+  document.querySelectorAll("iframe").forEach((f) => f.contentDocument?.documentElement.classList.toggle("dark", d));
+};
+</script>
+</body>
+</html>
