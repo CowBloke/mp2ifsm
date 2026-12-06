@@ -85,6 +85,7 @@ export const MESSAGES_FR: Record<string, string> = {
   ECHEANCE_INTROUVABLE: "Échéance introuvable",
   COURS_CLE_INVALIDE: "Identifiant invalide (minuscules, chiffres et tirets)",
   CHAPITRE_INTROUVABLE: "Chapitre introuvable",
+  COURS_GERE_PAR_MBNY: "Ce fichier vient de mbny.fr : modifie-le là-bas",
   APPAREIL_INVALIDE: "Appareil non reconnu pour les notifications",
   // En dernier : la recherche par sous-chaîne doit d'abord trouver les
   // codes précis (CARTE_INTROUVABLE, DOSSIER_INTROUVABLE…).
