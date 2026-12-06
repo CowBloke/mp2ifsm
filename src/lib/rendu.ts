@@ -49,6 +49,16 @@ function echapper(s: string): string {
 }
 
 /**
+ * Texte échappé avec deux mises en forme : `code` et **gras** (cartes de
+ * Révisions sur mbny.fr, gras d'Anki). Rien d'autre ne devient du HTML.
+ */
+function enrichir(s: string): string {
+  return s.split(/(`[^`\n]+`)/).map((x, i) => i % 2
+    ? `<code>${echapper(x.slice(1, -1))}</code>`
+    : echapper(x).replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>")).join("");
+}
+
+/**
  * Seules les images servies par nos routes authentifiées sont
  * affichées. Une carte importée depuis Anki ne peut donc pas faire
  * charger une URL externe (fuite d'IP, pixel espion).
@@ -107,7 +117,7 @@ export function rendreContenu(source: string, face: Face = "reponse"): string {
       return `<img src="${url}" alt="${echapper(m.alt)}" loading="lazy">`;
     }
 
-    return `<span class="texte">${echapper(m.valeur)}</span>`;
+    return `<span class="texte">${enrichir(m.valeur)}</span>`;
   }).join("");
 }
 

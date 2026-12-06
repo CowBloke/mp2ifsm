@@ -26,8 +26,8 @@ verifier("[latex] devient $$...$$",
   htmlVersTexte("[latex]e^{i\\pi}[/latex]") === "$$e^{i\\pi}$$");
 verifier("les entités sont décodées",
   htmlVersTexte("a &amp; b &lt;c&gt;") === "a & b <c>", htmlVersTexte("a &amp; b &lt;c&gt;"));
-verifier("les balises sont retirées",
-  htmlVersTexte("<div><b>gras</b></div>") === "gras", htmlVersTexte("<div><b>gras</b></div>"));
+verifier("les balises sont retirées, le gras devient **…**",
+  htmlVersTexte("<div><i>it</i> <b>gras</b></div>") === "it **gras**", htmlVersTexte("<div><i>it</i> <b>gras</b></div>"));
 
 // --- formatage cloze ------------------------------------------------
 const c1 = formaterCloze("Capitale : {{c1::Paris}}");

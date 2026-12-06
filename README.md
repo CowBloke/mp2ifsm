@@ -111,6 +111,20 @@ publie le catalogue sur `/api/mp2i/*` (jeton `MBNY_API_TOKEN` côté Pi =
   cède sa place au PDF de mbny.fr ; un chapitre publié à la main garde son
   titre et son résumé.
 
+**Paquets de mbny.fr** (`src/lib/paquets-mbny.ts`, même cron, après les
+cours) : les chapitres de maths (`.apkg` du drive de prépa) et les paquets
+intégrés de l’appli Révisions (physique, français, info) arrivent comme des
+paquets partagés ordinaires (`maths-ch7`, `physique-ch6`, `francais-platon`…),
+portés par le premier administrateur et proposés dans leur chapitre de Cours.
+`deck.origine` = clé du paquet dans Révisions ; `card.anki_guid` = id de la
+carte dans Révisions (même id, pour rapprocher les progressions plus tard).
+Une carte n’est réécrite que si mbny.fr la change (`card.origine_empreinte`) :
+une correction faite ici tient jusque-là, et chaque réécriture laisse une
+version « Mise à jour depuis mbny.fr ». Carte disparue là-bas : suppression
+douce ; paquet disparu : archivé ; cartes ajoutées ici : jamais touchées. Le
+rendu des cartes accepte `**gras**` et `` `code` `` (le gras d’Anki devient
+`**…**` à l’import).
+
 Test : `node --env-file=.env --conditions=react-server --import tsx tests/cours-mbny.integration.ts`
 (faux mbny.fr local, après le build comme le test de l’app). Publier depuis un PC (poppler-utils pour le texte) :
 

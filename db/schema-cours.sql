@@ -61,3 +61,14 @@ alter table cours_fichier add constraint cours_fichier_stockage_check
 -- Chapitre créé par la synchronisation : elle le met à jour et le retire
 -- quand il ne contient plus rien. Les chapitres publiés à la main restent intouchés.
 alter table cours_chapitre add column if not exists synchronise boolean not null default false;
+
+-- 6 décembre 2026 : paquets de cartes venus de mbny.fr (chapitres de maths et
+-- paquets intégrés de l'appli Révisions), synchronisés par src/lib/paquets-mbny.ts.
+-- deck.origine = clé du paquet là-bas ; card.anki_guid = identifiant de la carte
+-- dans Révisions ; card.origine_empreinte = empreinte de la carte telle que
+-- mbny.fr l'a publiée : une correction faite ici n'est remplacée que si la
+-- carte change là-bas.
+alter table deck add column if not exists origine text;
+create unique index if not exists deck_origine_idx on deck (origine);
+alter table deck add column if not exists origine_empreinte text;
+alter table card add column if not exists origine_empreinte text;

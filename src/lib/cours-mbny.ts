@@ -33,7 +33,7 @@ function jeton(): string | null {
   return process.env.MBNY_API_TOKEN || null;
 }
 
-async function appeler(chemin: string, delai: number): Promise<Response> {
+export async function appelerMbny(chemin: string, delai: number): Promise<Response> {
   const t = jeton();
   if (!t) throw new Error("MBNY_API_TOKEN non configuré");
   const res = await fetch(URL_MBNY + chemin, {
@@ -81,7 +81,7 @@ export function synchroniserCoursMbny(): Promise<BilanSynchro> {
 }
 
 async function synchroniser(): Promise<BilanSynchro> {
-  const brut = Catalogue.parse(await (await appeler("/api/mp2i/catalogue", 30_000)).json());
+  const brut = Catalogue.parse(await (await appelerMbny("/api/mp2i/catalogue", 30_000)).json());
   const bilan: BilanSynchro = { documents: 0, ajoutes: 0, modifies: 0, retires: 0, ignores: 0, erreurs: [] };
   const docs: DocumentMbny[] = [];
   for (const d of brut.documents) {
@@ -160,7 +160,7 @@ async function enregistrer(doc: DocumentMbny, chapitre: number): Promise<"ajoute
   // Texte des pages seulement quand le PDF a changé (c'est le gros du transfert).
   let textes: string[] | null = null;
   if (!memeContenu) {
-    const p = Pages.parse(await (await appeler(`/api/mp2i/pages?p=${encodeURIComponent(doc.chemin)}`, 30_000)).json());
+    const p = Pages.parse(await (await appelerMbny(`/api/mp2i/pages?p=${encodeURIComponent(doc.chemin)}`, 30_000)).json());
     if (p.sha256 !== doc.sha256) throw new Error("le PDF a changé pendant la synchronisation");
     textes = p.pages.map((t) => t.slice(0, 100_000));
   }
@@ -233,7 +233,7 @@ async function telecharger(origine: string, sha256: string, chemin: string): Pro
 
   let res: Response;
   try {
-    res = await appeler(`/api/mp2i/fichier?p=${encodeURIComponent(origine)}`, 120_000);
+    res = await appelerMbny(`/api/mp2i/fichier?p=${encodeURIComponent(origine)}`, 120_000);
   } catch (err) {
     throw new MbnyIndisponible(err instanceof Error ? err.message : String(err));
   }
