@@ -15,38 +15,6 @@ import { urlBeat } from "@/lib/freestyle/beats";
  *    à l'écoute (« Synchro »).
  */
 
-const CAPTEUR = `
-class Capteur extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.debut = Infinity; this.fin = Infinity; this.fini = false;
-    this.tampon = new Float32Array(8192); this.n = 0;
-    this.port.onmessage = (e) => {
-      if (e.data === "stop") { this.fin = Math.min(this.fin, currentFrame); return; }
-      this.debut = e.data.debut; this.fin = e.data.fin;
-    };
-  }
-  vider() {
-    if (this.n > 0) { this.port.postMessage(this.tampon.slice(0, this.n)); this.n = 0; }
-  }
-  pousser(src, a, b) {
-    for (let i = a; i < b; i++) {
-      this.tampon[this.n++] = src ? src[i] : 0;
-      if (this.n === this.tampon.length) this.vider();
-    }
-  }
-  process(inputs) {
-    if (this.fini) return true;
-    const ch = inputs[0] && inputs[0][0];
-    const f0 = currentFrame;
-    const a = Math.max(0, this.debut - f0), b = Math.min(128, this.fin - f0);
-    if (b > a) this.pousser(ch, a, b);
-    if (f0 + 128 >= this.fin) { this.vider(); this.fini = true; this.port.postMessage("fin"); }
-    return true;
-  }
-}
-registerProcessor("capteur-freestyle", Capteur);
-`;
 
 const beats = new Map<string, Promise<AudioBuffer>>();
 
@@ -96,8 +64,7 @@ export async function ouvrirAudio(): Promise<AudioContext> {
   const flux = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 },
   });
-  const url = URL.createObjectURL(new Blob([CAPTEUR], { type: "text/javascript" }));
-  try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+  await ctx.audioWorklet.addModule("/freestyle/capteur.js");
   const noeud = new AudioWorkletNode(ctx, "capteur-freestyle", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: "explicit" });
   ctx.createMediaStreamSource(flux).connect(noeud);
   // Relié à la sortie (muet) pour que le navigateur fasse tourner le nœud.

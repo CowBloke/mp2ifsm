@@ -86,7 +86,7 @@ export function Reglages({ valeurs, onChange }: {
 
 /** Le casque : sans lui, le micro reprend le beat. Le toucher ouvre le micro. */
 export function Casque({ onPret, libelle = "C’est parti" }: { onPret: () => Promise<void>; libelle?: string }) {
-  const [etat, setEtat] = useState<"repos" | "ouverture" | "erreur">("repos");
+  const [etat, setEtat] = useState<"repos" | "ouverture" | "refus" | "erreur">("repos");
   return (
     <div className="fs-casque">
       <svg viewBox="0 0 64 64" width="88" height="88" fill="none" stroke="currentColor" strokeWidth="3"
@@ -99,11 +99,18 @@ export function Casque({ onPret, libelle = "C’est parti" }: { onPret: () => Pr
       <button type="button" className="bouton-principal" disabled={etat === "ouverture"}
               onClick={async () => {
                 setEtat("ouverture");
-                try { await onPret(); } catch (err) { console.error(err); setEtat("erreur"); }
+                try { await onPret(); } catch (err) {
+                  console.error(err);
+                  setEtat(err instanceof DOMException && err.name === "NotAllowedError" ? "refus" : "erreur");
+                }
               }}>
         {etat === "ouverture" ? "Micro…" : libelle}
       </button>
-      {etat === "erreur" && <p role="alert" className="text-[14px] font-medium text-[var(--destructive)]">Micro inaccessible</p>}
+      {etat !== "repos" && etat !== "ouverture" && (
+        <p role="alert" className="text-[14px] font-medium text-[var(--destructive)]">
+          {etat === "refus" ? "Micro refusé" : "Audio indisponible sur cet appareil"}
+        </p>
+      )}
     </div>
   );
 }
