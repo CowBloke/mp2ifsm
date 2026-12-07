@@ -216,7 +216,7 @@ séparé et ne remplace pas le build `.next` du service en cours.
 ## Divertissement
 
 L’onglet **Divertissement** (`/divertissement`) regroupe le **Marché**
-(`/marche`, inchangé), les **Vidéos** éducatives (ci-dessous) et les **Réels** (`/divertissement/reels`) : une blague
+(`/marche`, inchangé), **MP2I Freestyle** (ci-dessous), les **Vidéos** éducatives (ci-dessous) et les **Réels** (`/divertissement/reels`) : une blague
 façon reels d’Instagram où chaque « vidéo » est un nombre réel tiré au hasard
 (décimaux, √n, notation scientifique, π, e, φ…), avec des commentaires
 élogieux et des compteurs fictifs. Tout est généré dans le navigateur
@@ -520,6 +520,51 @@ STORAGE_ROOT=/chemin node --import tsx tests/videos-rendu.integration.ts
 # Bout en bout dans Chromium avec caméra simulée (port 4263, CDP 4264) :
 node --env-file=.env --conditions=react-server --import tsx tests/videos.browser.integration.ts
 ```
+
+## MP2I Freestyle
+
+`/divertissement/freestyle` : freestyle sur une instrumentale, avec un **mot
+imposé par mesure**, posé sur le 4ᵉ temps (le « word drop » classique). Les
+mots sont écrits à la main d’après les paquets de la classe
+(`src/lib/freestyle/mots.ts`), rangés par son final ; une manche enchaîne des
+couplets **AABB** (mesures 1 et 2 riment, puis 3 et 4…). On choisit un
+**thème** (Aléatoire, Maths, Physique-chimie, Info), un **beat** et **8, 16,
+24 ou 32 mesures**.
+
+**Écran de jeu** (`Scene.tsx`) : plein écran sombre, les mesures défilent
+vers le haut sous la ligne rouge du présent, une mesure de décompte d’abord ;
+les deux mesures d’un couplet ont la même couleur. **Enregistrement** en Web
+Audio (`moteur.ts`) : le beat part à un instant précis de l’horloge audio et
+un AudioWorklet recopie le micro à partir de la même image, donc l’échantillon
+0 de la voix est le temps 0 du beat. Reste la latence casque + micro, estimée
+puis réglable à l’écoute (« Synchro », mémorisée sur l’appareil). Le casque
+est demandé avant d’ouvrir le micro.
+
+**Après la prise** : réécoute, puis *Publier*, *Garder pour moi*, *Refaire*
+ou *Jeter*. Le navigateur envoie la voix seule (WAV mono 16 bits, ramené à
+24 kHz) ; le Pi la **mixe sur le beat** (`src/lib/freestyle/serveur.ts`, un
+`nice ffmpeg` à la fois, ~3 s pour 16 mesures) en un AAC 128k rangé dans
+`STORAGE_ROOT/freestyle` (noms aléatoires, 600), compté dans le quota commun.
+Privé par défaut ; l’auteur publie, retire ou supprime (fichier effacé tout
+de suite) dans *Mes freestyles*. La **bibliothèque** liste les publiés
+(récents ou les plus aimés, j’aime). Lecture par `/api/freestyle/<id>`
+(session ; publié, à soi, ou d’une battle dont on est).
+
+**Battle** (`/divertissement/freestyle/battle/<CODE>`) : jusqu’à 4 joueurs,
+chacun sur son téléphone. L’hôte règle thème, beat et mesures ; chacun touche
+*Prêt* (ouvre le micro, charge le beat) ; *Lancer* fixe un départ commun à
++4 s et le beat part au même instant chez tous (écart d’horloge estimé à
+chaque interrogation, toutes les 1,5 s). Qui a raté le départ lance son tour
+seul, mêmes mots. À la fin, chacun entend les autres (*Tout écouter*) ; chaque
+joueur publie ou non **sa** prise. État en base, pas de WebSocket.
+
+**Beats** : dix instrumentales de Wikimedia Commons (CC0, CC BY, CC BY-SA ;
+titre, artiste, licence et lien affichés au choix du beat).
+`scripts/preparer-beats.sh` les refait : tempo et grille mesurés une fois,
+fichier coupé une mesure avant l’entrée de la batterie, 35 mesures, -16 LUFS,
+fondu final. Tables `freestyle`, `freestyle_like`, `freestyle_battle`,
+`freestyle_battle_joueur` dans `db/schema-dossiers.sql` (bloc du 7 décembre
+2026). Tests : `tests/freestyle.test.ts` (rimes, mots, WAV, fichiers).
 
 ## Marché
 

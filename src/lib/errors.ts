@@ -86,6 +86,12 @@ export const MESSAGES_FR: Record<string, string> = {
   COURS_CLE_INVALIDE: "Identifiant invalide (minuscules, chiffres et tirets)",
   CHAPITRE_INTROUVABLE: "Chapitre introuvable",
   APPAREIL_INVALIDE: "Appareil non reconnu pour les notifications",
+  FREESTYLE_INVALIDE: "Enregistrement illisible ou trop long",
+  FREESTYLE_INTROUVABLE: "Freestyle introuvable",
+  BATTLE_INTROUVABLE: "Battle introuvable",
+  BATTLE_PLEINE: "Cette battle a déjà 4 joueurs",
+  BATTLE_LANCEE: "La battle est déjà lancée",
+  BATTLE_DEJA_ENVOYE: "Tu as déjà envoyé ton freestyle pour cette battle",
   // En dernier : la recherche par sous-chaîne doit d'abord trouver les
   // codes précis (CARTE_INTROUVABLE, DOSSIER_INTROUVABLE…).
   INTROUVABLE: "Élément introuvable",

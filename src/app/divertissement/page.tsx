@@ -28,6 +28,7 @@ export default async function PageDivertissement() {
   const cubes: { cle: CleJeu; detail: React.ReactNode }[] = [
     { cle: "courbes", detail: "Duel de fonctions, à l’aveugle" },
     { cle: "toile", detail: "Un pixel toutes les 5 minutes" },
+    { cle: "freestyle", detail: "Un mot par mesure, en solo ou en battle" },
     { cle: "videos", detail: "Explications filmées par la classe" },
     { cle: "reels", detail: "Des nombres réels, en vertical" },
   ];

@@ -355,3 +355,56 @@ create table if not exists place_appareil (
   dernier_pose  timestamptz,
   poses_cycle   integer not null default 0
 );
+
+-- MP2I Freestyle (bloc du 7 décembre 2026) : freestyles enregistrés sur une
+-- instrumentale avec un mot imposé par mesure. Le fichier (voix mixée sur
+-- le beat, AAC) est dans STORAGE_ROOT/freestyle et compte dans le quota.
+-- Privé tant que publie_at est nul ; une battle réunit jusqu'à 4 joueurs
+-- sur le même beat et les mêmes mots.
+create table if not exists freestyle_battle (
+  id          bigserial primary key,
+  code        text not null unique check (code ~ '^[A-Z0-9]{4}$'),
+  hote        uuid not null references app_user(id) on delete cascade,
+  theme       text not null check (theme in ('aleatoire','maths','physique','info')),
+  beat        text not null check (beat ~ '^[a-z0-9]{1,20}$'),
+  mesures     smallint not null check (mesures between 8 and 32 and mesures % 2 = 0),
+  mots        text[] not null,
+  depart      timestamptz,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists freestyle_battle_joueur (
+  battle_id  bigint not null references freestyle_battle(id) on delete cascade,
+  user_id    uuid   not null references app_user(id) on delete cascade,
+  rejoint_at timestamptz not null default now(),
+  -- Micro ouvert et beat chargé : le lancement de l'hôte le fera partir.
+  pret       boolean not null default false,
+  primary key (battle_id, user_id)
+);
+create index if not exists freestyle_battle_joueur_user_idx on freestyle_battle_joueur (user_id);
+
+create table if not exists freestyle (
+  id           bigserial primary key,
+  auteur       uuid not null references app_user(id) on delete cascade,
+  battle_id    bigint references freestyle_battle(id) on delete set null,
+  theme        text not null check (theme in ('aleatoire','maths','physique','info')),
+  beat         text not null check (beat ~ '^[a-z0-9]{1,20}$'),
+  mesures      smallint not null check (mesures between 8 and 32 and mesures % 2 = 0),
+  mots         text[] not null,
+  storage_name text not null check (storage_name ~ '^[a-f0-9]{32}$'),
+  duree_ms     integer not null,
+  taille       bigint not null default 0,
+  publie_at    timestamptz,
+  created_at   timestamptz not null default now()
+);
+create unique index if not exists freestyle_battle_auteur_idx on freestyle (battle_id, auteur) where battle_id is not null;
+create index if not exists freestyle_publie_idx on freestyle (publie_at desc) where publie_at is not null;
+create index if not exists freestyle_auteur_idx on freestyle (auteur);
+
+create table if not exists freestyle_like (
+  user_id      uuid   not null references app_user(id) on delete cascade,
+  freestyle_id bigint not null references freestyle(id) on delete cascade,
+  created_at   timestamptz not null default now(),
+  primary key (user_id, freestyle_id)
+);
+create index if not exists freestyle_like_freestyle_idx on freestyle_like (freestyle_id);

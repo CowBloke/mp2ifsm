@@ -5,7 +5,7 @@
  * l'encre foncée (--jeu-encre), lisible sur chacune d'elles.
  */
 
-export type CleJeu = "marche" | "reels" | "videos" | "courbes" | "toile" | "toilet";
+export type CleJeu = "marche" | "reels" | "videos" | "courbes" | "toile" | "freestyle" | "toilet";
 
 export type Jeu = {
   cle: CleJeu;
@@ -95,6 +95,18 @@ function IconeToile() {
   );
 }
 
+/* MP2I Freestyle : un micro, des ondes de son. */
+function IconeFreestyle() {
+  return (
+    <svg {...svg}>
+      <rect x="17" y="5" width="14" height="22" rx="7" fill={BLANC} />
+      <path d="M21 12h6M21 17h6" strokeWidth="2" />
+      <path d="M11 21a13 13 0 0 0 26 0M24 34v8M17 42h14" />
+      <path d="M5 13v6M43 13v6" stroke="#ff5a5f" strokeWidth="3" />
+    </svg>
+  );
+}
+
 /* Toilet! : une cuvette de profil, réservoir et chasse. */
 function IconeToilet() {
   return (
@@ -113,6 +125,7 @@ export const JEUX: Record<CleJeu, Jeu> = {
   videos: { cle: "videos", nom: "Vidéos", href: "/divertissement/videos", couleur: "#9cc3ff", Icone: IconeVideos },
   courbes: { cle: "courbes", nom: "Curve Fight", href: "/divertissement/curve-fight", couleur: "#c3a8f5", Icone: IconeCourbes },
   toile: { cle: "toile", nom: "La Toile", href: "/divertissement/toile", couleur: "#ffd84d", Icone: IconeToile },
+  freestyle: { cle: "freestyle", nom: "MP2I Freestyle", href: "/divertissement/freestyle", couleur: "#f7a8d8", Icone: IconeFreestyle },
   toilet: { cle: "toilet", nom: "Toilet!", href: "/toilet", couleur: "#7ad9d3", Icone: IconeToilet },
 };
 

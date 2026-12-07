@@ -4,7 +4,7 @@ import type { PoolClient } from "pg";
 import { ErreurMetier } from "./errors";
 import { RACINE, QUOTA_MEMBRE, PLAFOND_GLOBAL } from "./stockage";
 
-// Documents, pasted images, Anki media, videos and Toilet! photos share one lock and one budget.
+// Documents, pasted images, Anki media, videos, freestyles and Toilet! photos share one lock and one budget.
 export async function verifierQuota(c: PoolClient, userId: string, taille: number) {
   await c.query("select pg_advisory_xact_lock(4260, 1)");
   const r = await c.query<{ membre: number; total: number }>(
@@ -13,6 +13,7 @@ export async function verifierQuota(c: PoolClient, userId: string, taille: numbe
        from (select taille, uploaded_by from document union all
              select taille, uploaded_by from card_image union all
              select taille, auteur from video union all
+             select taille, auteur from freestyle union all
              select taille, user_id from toilet_passage where taille is not null) fichiers`, [userId]);
   if (![QUOTA_MEMBRE, PLAFOND_GLOBAL].every(n => Number.isSafeInteger(n) && n > 0)
       || r.rows[0].membre + taille > QUOTA_MEMBRE
