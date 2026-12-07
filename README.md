@@ -87,8 +87,46 @@ tables `cours_*`, jamais aux comptes ni aux contenus des membres. PDF dans
 `QUOTA_COURS` (5 Gio par défaut, hors quota des membres). Le texte de
 chaque page est envoyé par la source (le serveur n’extrait rien).
 
-Migration : `db/schema-cours.sql` (additive, rejouable). Seules les routes
-Cours en dépendent. Publier depuis un PC (poppler-utils pour le texte) :
+Migration : `db/schema-cours.sql` (additive, rejouable, rejouée par le
+script de build). Seules les routes Cours en dépendent.
+
+**PDF hébergés par mbny.fr** (cours de maths et de physique, corrigés
+d’exercices, DM : la plupart des PDF de la rubrique). mbny.fr reste la source :
+les PDF y sont rangés par dossier, son indexeur en extrait le texte, et il
+publie le catalogue sur `/api/mp2i/*` (jeton `MBNY_API_TOKEN` côté Pi =
+`MP2I_TOKEN` côté mbny.fr). `src/lib/cours-mbny.ts` :
+
+- `/api/cron/sync-cours` (cron, toutes les 10 min, `CRON_TOKEN`) recopie
+  chapitres, titres et texte des pages (le texte seulement si le sha256 a
+  changé) ; un PDF disparu de mbny.fr disparaît ici, une section vidée aussi.
+  Un catalogue vide ne retire rien. Un nouveau PDF rangé sur mbny.fr apparaît
+  donc seul, sans rien publier.
+- `/api/cours/fichier/<id>` relaie le PDF avec un cache sur le disque
+  (`STORAGE_ROOT/cours-cache/<sha256>.pdf`, `QUOTA_CACHE_COURS`, 2 Gio par
+  défaut, éviction du moins récemment ouvert). mbny.fr en panne : les PDF en
+  cache restent servis, les autres répondent 503.
+- Ligne `origine` = chemin chez mbny.fr ; ces lignes n’ont pas de
+  `storage_name`. `COURS_TOKEN` ne peut ni les remplacer ni les retirer (ça se
+  fait sur mbny.fr). Un PDF publié à la main sous la même clé de chapitre
+  cède sa place au PDF de mbny.fr ; un chapitre publié à la main garde son
+  titre et son résumé.
+
+**Paquets de mbny.fr** (`src/lib/paquets-mbny.ts`, même cron, après les
+cours) : les chapitres de maths (`.apkg` du drive de prépa) et les paquets
+intégrés de l’appli Révisions (physique, français, info) arrivent comme des
+paquets partagés ordinaires (`maths-ch7`, `physique-ch6`, `francais-platon`…),
+portés par le premier administrateur et proposés dans leur chapitre de Cours.
+`deck.origine` = clé du paquet dans Révisions ; `card.anki_guid` = id de la
+carte dans Révisions (même id, pour rapprocher les progressions plus tard).
+Une carte n’est réécrite que si mbny.fr la change (`card.origine_empreinte`) :
+une correction faite ici tient jusque-là, et chaque réécriture laisse une
+version « Mise à jour depuis mbny.fr ». Carte disparue là-bas : suppression
+douce ; paquet disparu : archivé ; cartes ajoutées ici : jamais touchées. Le
+rendu des cartes accepte `**gras**` et `` `code` `` (le gras d’Anki devient
+`**…**` à l’import).
+
+Test : `node --env-file=.env --conditions=react-server --import tsx tests/cours-mbny.integration.ts`
+(faux mbny.fr local, après le build comme le test de l’app). Publier depuis un PC (poppler-utils pour le texte) :
 
 ```bash
 export COURS_TOKEN=...

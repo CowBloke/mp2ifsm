@@ -35,6 +35,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema-dossiers.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema-kcmaths.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema-toilet.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema-courbes.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema-cours.sql
 
 # The privileged helper accepts only a release carrying this marker.
 git rev-parse HEAD > .mp2ifsm-release-sha

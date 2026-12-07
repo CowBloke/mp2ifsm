@@ -47,3 +47,28 @@ create table if not exists cours_paquet (
   position    integer not null default 0,
   primary key (chapitre_id, deck_id)
 );
+
+-- 6 décembre 2026 : PDF hébergés par mbny.fr. La synchronisation
+-- (src/lib/cours-mbny.ts) recopie le catalogue et le texte des pages ;
+-- le PDF reste là-bas et /api/cours/fichier le relaie (avec un cache).
+-- origine = chemin du PDF chez mbny.fr ; null = PDF stocké ici (storage_name).
+alter table cours_fichier alter column storage_name drop not null;
+alter table cours_fichier add column if not exists origine text;
+create unique index if not exists cours_fichier_origine_idx on cours_fichier (origine);
+alter table cours_fichier drop constraint if exists cours_fichier_stockage_check;
+alter table cours_fichier add constraint cours_fichier_stockage_check
+  check ((storage_name is null) <> (origine is null));
+-- Chapitre créé par la synchronisation : elle le met à jour et le retire
+-- quand il ne contient plus rien. Les chapitres publiés à la main restent intouchés.
+alter table cours_chapitre add column if not exists synchronise boolean not null default false;
+
+-- 6 décembre 2026 : paquets de cartes venus de mbny.fr (chapitres de maths et
+-- paquets intégrés de l'appli Révisions), synchronisés par src/lib/paquets-mbny.ts.
+-- deck.origine = clé du paquet là-bas ; card.anki_guid = identifiant de la carte
+-- dans Révisions ; card.origine_empreinte = empreinte de la carte telle que
+-- mbny.fr l'a publiée : une correction faite ici n'est remplacée que si la
+-- carte change là-bas.
+alter table deck add column if not exists origine text;
+create unique index if not exists deck_origine_idx on deck (origine);
+alter table deck add column if not exists origine_empreinte text;
+alter table card add column if not exists origine_empreinte text;

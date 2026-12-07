@@ -22,6 +22,14 @@ verifier("formule dans un trou composée", maths.includes("katex") && !maths.inc
 const echappe = rendreContenu("{{c1::let <id> = <expr>}}", "reponse");
 verifier("réponse échappée", echappe.includes("&lt;id&gt;") && !echappe.includes("<id>"), echappe);
 
+// --- gras et code ----------------------------------------------------
+const enrichi = rendreContenu("Le **gras** et `let x = <a> in **x**` : $a**b$");
+verifier("gras rendu", enrichi.includes("<strong>gras</strong>"), enrichi);
+verifier("code rendu et échappé, sans gras dedans",
+  enrichi.includes("<code>let x = &lt;a&gt; in **x**</code>"), enrichi);
+verifier("formule intacte", enrichi.includes("katex") && !enrichi.includes("<strong>b"), enrichi);
+verifier("pas de HTML injecté par le gras", !rendreContenu("**<img src=x>**").includes("<img"), rendreContenu("**<img src=x>**"));
+
 // --- composition d'une carte de session -----------------------------
 const importee = composerCarte("• {{c1::Typage fort}} : {{c2::toute expression}}", "(vide)");
 verifier("verso de remplissage omis", importee.versoHtml === "", importee.versoHtml);

@@ -42,6 +42,8 @@ export function htmlVersTexte(html: string): string {
   t = t.replace(/<img[^>]+src\s*=\s*["']([^"']+)["'][^>]*>/gi,
     (_, nom: string) => `![](anki-media:${encodeURIComponent(nom)})`);
   t = t.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+  // Gras : **…**, rendu par rendu.ts (comme les cartes écrites dans le portail).
+  t = t.replace(/<(b|strong)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _b, x: string) => x.trim() ? `**${x.trim()}**` : x);
   t = t.replace(/\[sound:[^\]]*\]/gi, "");
   // Sauts de ligne avant de retirer le reste des balises.
   t = t.replace(/<br\s*\/?>/gi, "\n");
@@ -256,7 +258,7 @@ export function texteVersHtml(source: string): string {
     if (img) return `<img src="${echapper(img[1])}">`;
     if (t.startsWith("$$") && t.endsWith("$$")) return `\\[${echapper(t.slice(2, -2))}\\]`;
     if (t.startsWith("$") && t.endsWith("$")) return `\\(${echapper(t.slice(1, -1))}\\)`;
-    return echapper(t).replace(/\n/g, "<br>");
+    return echapper(t).replace(/\*\*([^*\n]+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
   }).join("");
 }
 

@@ -85,6 +85,7 @@ export const MESSAGES_FR: Record<string, string> = {
   ECHEANCE_INTROUVABLE: "Échéance introuvable",
   COURS_CLE_INVALIDE: "Identifiant invalide (minuscules, chiffres et tirets)",
   CHAPITRE_INTROUVABLE: "Chapitre introuvable",
+  COURS_GERE_PAR_MBNY: "Ce fichier vient de mbny.fr : modifie-le là-bas",
   APPAREIL_INVALIDE: "Appareil non reconnu pour les notifications",
   FREESTYLE_INVALIDE: "Enregistrement illisible ou trop long",
   FREESTYLE_INTROUVABLE: "Freestyle introuvable",

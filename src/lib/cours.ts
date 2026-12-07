@@ -53,10 +53,14 @@ export async function catalogue(userId: string): Promise<ChapitreCours[]> {
   }));
 }
 
-/** Fichier à servir ; null s'il n'existe pas. */
+/**
+ * Fichier à servir ; null s'il n'existe pas. Soit stocké ici (storage_name),
+ * soit hébergé par mbny.fr (origine, servi par relais : voir cours-mbny.ts).
+ */
 export async function lireFichierCours(id: number) {
-  const [f] = await query<{ storage_name: string; titre: string }>(
-    `select storage_name, titre from cours_fichier where id = $1`, [id]);
+  const [f] = await query<
+    { titre: string } & ({ storage_name: string; origine: null; sha256: string } | { storage_name: null; origine: string; sha256: string })
+  >(`select storage_name, origine, encode(sha256, 'hex') as sha256, titre from cours_fichier where id = $1`, [id]);
   return f ?? null;
 }
 
@@ -174,14 +178,15 @@ export async function publierFichier(
       await c.query("select pg_advisory_xact_lock(4260, 2)");
       const [{ total }] = (await c.query<{ total: number }>(
         `select coalesce(sum(taille), 0)::bigint as total from cours_fichier
-          where not (chapitre_id = $1 and cle = $2)`, [chapitre, cleFichier])).rows;
+          where origine is null and not (chapitre_id = $1 and cle = $2)`, [chapitre, cleFichier])).rows;
       if (total + pdf.length > PLAFOND_COURS) throw new ErreurMetier("QUOTA_DEPASSE");
       await mkdir(RACINE, { recursive: true, mode: 0o700 });
       const disque = await statfs(RACINE);
       if (disque.bavail * disque.bsize - pdf.length < 5 * 1024 ** 3) throw new ErreurMetier("ESPACE_INSUFFISANT");
 
-      const avant = await c.query<{ storage_name: string }>(
+      const avant = await c.query<{ storage_name: string | null }>(
         `select storage_name from cours_fichier where chapitre_id = $1 and cle = $2 for update`, [chapitre, cleFichier]);
+      if (avant.rows.length && avant.rows[0].storage_name === null) throw new ErreurMetier("COURS_GERE_PAR_MBNY");
       nouveau = await ecrire(DOSSIER_COURS, pdf);
       const r = await c.query<{ id: number }>(
         `insert into cours_fichier (chapitre_id, cle, genre, titre, storage_name, taille, sha256, pages, position)
@@ -228,17 +233,20 @@ export async function lierPaquets(cleChapitre: unknown, slugs: unknown): Promise
 
 export async function retirerFichier(cleChapitre: unknown, cleFichier: unknown): Promise<void> {
   const chapitre = await idChapitre(cleChapitre);
-  const [f] = await query<{ storage_name: string }>(
-    `delete from cours_fichier where chapitre_id = $1 and cle = $2 returning storage_name`,
-    [chapitre, cle(cleFichier, /^[a-z0-9][a-z0-9._-]{0,79}$/)]);
+  const cleF = cle(cleFichier, /^[a-z0-9][a-z0-9._-]{0,79}$/);
+  const [f] = await query<{ storage_name: string | null }>(
+    `select storage_name from cours_fichier where chapitre_id = $1 and cle = $2`, [chapitre, cleF]);
   if (!f) throw new ErreurMetier("INTROUVABLE");
+  // Un PDF de mbny.fr reviendrait à la synchronisation suivante : il se retire là-bas.
+  if (f.storage_name === null) throw new ErreurMetier("COURS_GERE_PAR_MBNY");
+  await query(`delete from cours_fichier where chapitre_id = $1 and cle = $2 and origine is null`, [chapitre, cleF]);
   await supprimerDuDisque(DOSSIER_COURS, f.storage_name).catch(console.error);
 }
 
 export async function retirerChapitre(cleChapitre: unknown): Promise<void> {
   const chapitre = await idChapitre(cleChapitre);
   const fichiers = await query<{ storage_name: string }>(
-    `select storage_name from cours_fichier where chapitre_id = $1`, [chapitre]);
+    `select storage_name from cours_fichier where chapitre_id = $1 and storage_name is not null`, [chapitre]);
   await query(`delete from cours_chapitre where id = $1`, [chapitre]);
   for (const f of fichiers) await supprimerDuDisque(DOSSIER_COURS, f.storage_name).catch(console.error);
 }
