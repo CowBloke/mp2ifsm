@@ -566,6 +566,31 @@ fondu final. Tables `freestyle`, `freestyle_like`, `freestyle_battle`,
 `freestyle_battle_joueur` dans `db/schema-dossiers.sql` (bloc du 7 décembre
 2026). Tests : `tests/freestyle.test.ts` (rimes, mots, WAV, fichiers).
 
+**Beats perso** (*Beats de la classe*, « + Ajouter » sous la liste des
+beats) : un membre **importe** un son (MP3, M4A, WAV, OGG, FLAC, 60 Mo) ou
+l’**enregistre** au micro (MediaRecorder, traitements du micro coupés,
+3 min). Le navigateur détecte **tempo et premier temps**
+(`src/lib/freestyle/tempo.ts`, sans dépendance) : flux spectral par trames
+de 10 ms, autocorrélation en peigne avec un a priori vers 90 bpm (140 se lit
+en demi-temps), tempo et phase affinés sur tout le morceau, premier temps de
+la mesure là où le spectre change (accord, boucle), entrée de la batterie au
+premier grave franc. On vérifie à l’oreille (clic sur chaque temps, aigu sur
+le 1, forme d’onde et grille dessinées) et on corrige : ÷2, ×2, ±0,5 bpm,
+saisie, tempo tapé ; premier temps décalé d’une mesure, d’un temps ou de
+10 ms. Le navigateur envoie le son d’origine ; le Pi (`preparerBeat`, même
+file que les mixages) le coupe au format des beats du site : 35 mesures à
+partir du premier temps, ou, si le son est plus court, la plus grande boucle
+de 2ⁿ mesures répétée ; -16 LUFS (mesure `ebur128` puis gain fixe), fondu
+final. Le format est reconnu à la signature et imposé à ffmpeg (`-f`,
+`-protocol_whitelist file`) : jamais de détection automatique sur un fichier
+de membre. Clé `u<id>` dans `freestyle.beat` et `freestyle_battle.beat` ;
+fichier dans `STORAGE_ROOT/freestyle`, servi à tout membre connecté par
+`/api/freestyle/beats/<id>`, compté dans le quota. Visibles de toute la
+classe (et donc utilisables en battle) ; l’auteur supprime les siens (un
+administrateur aussi, par l’action) : les freestyles déjà mixés restent, une
+battle pas encore lancée repasse sur un beat du site. Table `freestyle_beat`
+dans `db/schema-dossiers.sql` (bloc du 8 décembre 2026).
+
 ## Marché
 
 Marché de prédiction **parimutuel** auto-hébergé pour la classe (~45 élèves).

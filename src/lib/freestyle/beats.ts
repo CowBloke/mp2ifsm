@@ -16,6 +16,8 @@ export type Beat = {
   licence: string;
   source: string;
   bpm: number;
+  /** Beat importé ou enregistré par un membre (clé « u<id> »). */
+  perso?: { id: number; auteurId: string };
 };
 
 export const BEATS: Beat[] = [
@@ -41,11 +43,34 @@ export const BEATS: Beat[] = [
     source: "https://commons.wikimedia.org/wiki/File:Soulker_-_Memories_(Cloud_Rap_Instrumental_Xavier_Wulf_Type_Beat).opus" },
 ];
 
+/** Beat du site (pas un beat perso, qui vit en base). */
 export function beatDe(cle: string): Beat | null {
   return BEATS.find((b) => b.cle === cle) ?? null;
 }
 
-export const urlBeat = (cle: string) => `/freestyle/${cle}.m4a`;
+/*
+ * Beats perso : importés ou enregistrés par un membre, tempo et premier
+ * temps détectés dans le navigateur (tempo.ts), puis coupés par le serveur
+ * au même format que les autres (35 mesures depuis le premier temps du
+ * décompte). Clé « u<id> », fichier servi par /api/freestyle/beats/<id>.
+ */
+export const clePerso = (id: number) => `u${id}`;
+
+export function idPerso(cle: string): number | null {
+  const m = /^u([1-9][0-9]{0,15})$/.exec(cle);
+  const id = m ? Number(m[1]) : NaN;
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+/** Un beat du site ou l'un des beats perso connus. */
+export function trouverBeat(cle: string, perso: Beat[] = []): Beat | null {
+  return beatDe(cle) ?? perso.find((b) => b.cle === cle) ?? null;
+}
+
+export const urlBeat = (cle: string) => {
+  const id = idPerso(cle);
+  return id ? `/api/freestyle/beats/${id}` : `/freestyle/${cle}.m4a`;
+};
 
 /** Durée d'une mesure (4 temps), en secondes. */
 export const dureeMesure = (b: Beat) => 240 / b.bpm;

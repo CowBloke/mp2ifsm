@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { beatDe, BEATS } from "@/lib/freestyle/beats";
+import { BEATS, trouverBeat, type Beat } from "@/lib/freestyle/beats";
 import { tirerMots } from "@/lib/freestyle/mots";
 import { publierFreestyle } from "@/lib/actions-freestyle";
 import { Ecoute } from "./Ecoute";
@@ -17,21 +17,23 @@ type Etape =
   | { e: "scene"; ctx: AudioContext; buffer: AudioBuffer; mots: string[]; prise: number }
   | { e: "ecoute"; ctx: AudioContext; buffer: AudioBuffer; mots: string[]; prise: Prise };
 
-export function Solo() {
+/** `beatInitial` est tiré au sort par la page serveur : tiré ici, il différerait à l'hydratation. */
+export function Solo({ moi, beatsPerso, beatInitial }: { moi: string; beatsPerso: Beat[]; beatInitial: string }) {
   const router = useRouter();
+  const [perso, setPerso] = useState(beatsPerso);
   const [v, setV] = useState<ValeursReglages>(() => ({
-    theme: "aleatoire", mesures: 16, beat: BEATS[Math.floor(Math.random() * BEATS.length)].cle,
+    theme: "aleatoire", mesures: 16, beat: beatInitial,
   }));
   const [etape, setEtape] = useState<Etape>({ e: "reglages" });
   const [envoi, setEnvoi] = useState<null | "garder" | "publier">(null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const beat = beatDe(v.beat)!;
+  const beat = trouverBeat(v.beat, perso) ?? BEATS[0];
 
   useEffect(() => () => fermerAudio(), []);
 
   async function pret() {
     const ctx = await ouvrirAudio();
-    const buffer = await chargerBeat(ctx, v.beat);
+    const buffer = await chargerBeat(ctx, beat.cle);
     setEtape({ e: "scene", ctx, buffer, mots: tirerMots(v.theme, v.mesures), prise: Date.now() });
   }
 
@@ -39,7 +41,7 @@ export function Solo() {
     setEnvoi(publier ? "publier" : "garder");
     setErreur(null);
     try {
-      const id = await envoyerPrise(prise, decalage, { ...v, mots });
+      const id = await envoyerPrise(prise, decalage, { ...v, beat: beat.cle, mots });
       if (publier) {
         const r = await publierFreestyle(id, true);
         if (!r.ok) throw new Error(r.erreur);
@@ -95,7 +97,8 @@ export function Solo() {
 
   return (
     <div className="page-stack">
-      <Reglages valeurs={v} onChange={(p) => setV((x) => ({ ...x, ...p }))} />
+      <Reglages valeurs={{ ...v, beat: beat.cle }} onChange={(p) => setV((x) => ({ ...x, ...p }))}
+                perso={perso} setPerso={setPerso} moi={moi} />
       <button type="button" className="bouton-principal fs-go" onClick={() => setEtape({ e: "casque" })}>
         Enregistrer
       </button>

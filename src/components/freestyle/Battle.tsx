@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { beatDe } from "@/lib/freestyle/beats";
+import { BEATS, trouverBeat, type Beat } from "@/lib/freestyle/beats";
 import type { EtatBattle } from "@/lib/freestyle/serveur";
 import { publierFreestyle } from "@/lib/actions-freestyle";
 import { Ecoute, IconeLecture } from "./Ecoute";
@@ -25,8 +25,9 @@ type Local =
   | { e: "ecoute"; ctx: AudioContext; buffer: AudioBuffer; prise: Prise }
   | { e: "fini" };
 
-export function Battle({ code, initial }: { code: string; initial: EtatBattle }) {
+export function Battle({ code, initial, beatsPerso }: { code: string; initial: EtatBattle; beatsPerso: Beat[] }) {
   const [etat, setEtat] = useState(initial);
+  const [perso, setPerso] = useState(beatsPerso);
   const [local, setLocal] = useState<Local>({ e: "salon" });
   const [erreur, setErreur] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
@@ -95,7 +96,9 @@ export function Battle({ code, initial }: { code: string; initial: EtatBattle })
     });
   }, [etat.depart, etat.beat, audioPret, local.e, moi?.freestyle]);
 
-  const beat = beatDe(etat.beat)!;
+  // Le beat perso de l'hôte peut être plus récent que la liste chargée ici.
+  const connus = etat.beatPerso && !perso.some((b) => b.cle === etat.beatPerso!.cle) ? [etat.beatPerso, ...perso] : perso;
+  const beat = trouverBeat(etat.beat, connus) ?? BEATS[0];
 
   async function ouvrir() {
     const ctx = await ouvrirAudio();
@@ -187,10 +190,12 @@ export function Battle({ code, initial }: { code: string; initial: EtatBattle })
         )
       ) : !etat.depart ? (
         <>
-          <Reglages valeurs={valeurs} onChange={etat.moi.hote ? (p) => {
-            setEtat((e) => ({ ...e, ...p }));
-            action({ t: "reglages", ...p });
-          } : undefined} />
+          <Reglages valeurs={valeurs} perso={connus} moi={etat.moi.id}
+                    setPerso={etat.moi.hote ? setPerso : undefined}
+                    onChange={etat.moi.hote ? (p) => {
+                      setEtat((e) => ({ ...e, ...p }));
+                      action({ t: "reglages", ...p });
+                    } : undefined} />
           {!audioPret || !moi?.pret ? (
             <Casque onPret={ouvrir} libelle="Prêt" />
           ) : etat.moi.hote ? (

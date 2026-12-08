@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BEATS, urlBeat } from "@/lib/freestyle/beats";
+import { BEATS, urlBeat, type Beat } from "@/lib/freestyle/beats";
 import { CHOIX_MESURES, THEMES, type ChoixTheme } from "@/lib/freestyle/mots";
+import { supprimerBeat } from "@/lib/actions-freestyle";
+import { Dialogue } from "../Dialogue";
+import { AjoutBeat } from "./AjoutBeat";
 import { IconeLecture } from "./Ecoute";
 
 export type ValeursReglages = { theme: ChoixTheme; beat: string; mesures: number };
@@ -10,14 +13,23 @@ export type ValeursReglages = { theme: ChoixTheme; beat: string; mesures: number
 /*
  * Thème des mots, instrumentale et nombre de mesures. Sans `onChange`
  * (invité d'une battle), les choix de l'hôte s'affichent en lecture seule.
+ * `perso` : les beats importés ou enregistrés par la classe ; `moi` peut
+ * en ajouter (choisi aussitôt) et supprimer les siens.
  */
-export function Reglages({ valeurs, onChange }: {
+export function Reglages({ valeurs, onChange, perso, setPerso, moi }: {
   valeurs: ValeursReglages;
   onChange?: (v: Partial<ValeursReglages>) => void;
+  perso: Beat[];
+  setPerso?: (f: (l: Beat[]) => Beat[]) => void;
+  moi: string;
 }) {
   const lecteur = useRef<HTMLAudioElement | null>(null);
   const [ecoute, setEcoute] = useState<string | null>(null);
+  const [ajout, setAjout] = useState(false);
+  const [aSupprimer, setASupprimer] = useState<Beat | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
   const actif = !!onChange;
+  const visibles = (l: Beat[]) => l.filter((b) => actif || b.cle === valeurs.beat);
 
   useEffect(() => () => lecteur.current?.pause(), []);
 
@@ -62,25 +74,88 @@ export function Reglages({ valeurs, onChange }: {
       <fieldset>
         <legend className="etiquette">Beat</legend>
         <ul className="fs-beats">
-          {BEATS.filter((b) => actif || b.cle === valeurs.beat).map((b) => (
-            <li key={b.cle} className="fs-beat" data-choisi={valeurs.beat === b.cle || undefined}>
-              <button type="button" className="fs-beat__apercu" onClick={() => apercu(b.cle)}
-                      aria-label={ecoute === b.cle ? `Couper ${b.titre}` : `Écouter ${b.titre}`}>
-                <IconeLecture pause={ecoute === b.cle} />
-              </button>
-              <button type="button" className="fs-beat__choix" disabled={!actif} aria-pressed={valeurs.beat === b.cle}
-                      onClick={() => onChange?.({ beat: b.cle })}>
-                <span className="block truncate text-[15px] font-semibold">{b.titre}</span>
-                <span className="block truncate text-[13px] text-[var(--muted-foreground)]">
-                  <a href={b.source} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{b.artiste}</a> · {b.licence}
-                </span>
-              </button>
-              <span className="fs-beat__bpm tabular">{b.bpm}</span>
-            </li>
+          {visibles(BEATS).map((b) => (
+            <LigneBeat key={b.cle} b={b} choisi={valeurs.beat === b.cle} ecoute={ecoute === b.cle} actif={actif}
+                       onApercu={() => apercu(b.cle)} onChoix={() => onChange?.({ beat: b.cle })} />
           ))}
         </ul>
+        {(actif || visibles(perso).length > 0) && (
+          <>
+            <div className="fs-beats__titre">
+              <span className="etiquette">Beats de la classe</span>
+              {actif && setPerso && (
+                <button type="button" className="lien-discret" onClick={() => { lecteur.current?.pause(); setEcoute(null); setAjout(true); }}>
+                  + Ajouter
+                </button>
+              )}
+            </div>
+            <ul className="fs-beats">
+              {visibles(perso).map((b) => (
+                <LigneBeat key={b.cle} b={b} choisi={valeurs.beat === b.cle} ecoute={ecoute === b.cle} actif={actif}
+                           onApercu={() => apercu(b.cle)} onChoix={() => onChange?.({ beat: b.cle })}
+                           onSupprimer={actif && setPerso && b.perso?.auteurId === moi ? () => setASupprimer(b) : undefined} />
+              ))}
+            </ul>
+          </>
+        )}
       </fieldset>
+
+      {ajout && setPerso && (
+        <AjoutBeat onFermer={() => setAjout(false)} onAjout={(b) => {
+          setPerso((l) => [b, ...l.filter((x) => x.cle !== b.cle)]);
+          onChange?.({ beat: b.cle });
+          setAjout(false);
+        }} />
+      )}
+      {aSupprimer && setPerso && (
+        <Dialogue titre={`Supprimer « ${aSupprimer.titre} » ?`} onFermer={() => { setASupprimer(null); setErreur(null); }}>
+          <p className="mb-4 text-[14px] text-[var(--muted-foreground)]">Les freestyles déjà enregistrés dessus restent.</p>
+          <button type="button" className="bouton-principal !bg-[var(--destructive)] !text-white"
+                  onClick={async () => {
+                    const b = aSupprimer;
+                    const r = await supprimerBeat(b.perso!.id);
+                    if (!r.ok) { setErreur(r.erreur); return; }
+                    setPerso((l) => l.filter((x) => x.cle !== b.cle));
+                    if (valeurs.beat === b.cle) onChange?.({ beat: BEATS[0].cle });
+                    setASupprimer(null);
+                  }}>
+            Supprimer
+          </button>
+          {erreur && <p role="alert" className="mt-2 text-[14px] text-[var(--destructive)]">{erreur}</p>}
+        </Dialogue>
+      )}
     </div>
+  );
+}
+
+function LigneBeat({ b, choisi, ecoute, actif, onApercu, onChoix, onSupprimer }: {
+  b: Beat; choisi: boolean; ecoute: boolean; actif: boolean;
+  onApercu: () => void; onChoix: () => void; onSupprimer?: () => void;
+}) {
+  return (
+    <li className="fs-beat" data-choisi={choisi || undefined}>
+      <button type="button" className="fs-beat__apercu" onClick={onApercu}
+              aria-label={ecoute ? `Couper ${b.titre}` : `Écouter ${b.titre}`}>
+        <IconeLecture pause={ecoute} />
+      </button>
+      <button type="button" className="fs-beat__choix" disabled={!actif} aria-pressed={choisi} onClick={onChoix}>
+        <span className="block truncate text-[15px] font-semibold">{b.titre}</span>
+        <span className="block truncate text-[13px] text-[var(--muted-foreground)]">
+          {b.perso ? b.artiste : (
+            <><a href={b.source} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{b.artiste}</a> · {b.licence}</>
+          )}
+        </span>
+      </button>
+      <span className="fs-beat__bpm tabular">{Math.round(b.bpm)}</span>
+      {onSupprimer && (
+        <button type="button" className="fs-beat__suppr" aria-label={`Supprimer ${b.titre}`} onClick={onSupprimer}>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8"
+               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+          </svg>
+        </button>
+      )}
+    </li>
   );
 }
 

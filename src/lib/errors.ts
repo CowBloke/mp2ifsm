@@ -92,6 +92,8 @@ export const MESSAGES_FR: Record<string, string> = {
   BATTLE_PLEINE: "Cette battle a déjà 4 joueurs",
   BATTLE_LANCEE: "La battle est déjà lancée",
   BATTLE_DEJA_ENVOYE: "Tu as déjà envoyé ton freestyle pour cette battle",
+  BEAT_INVALIDE: "Son illisible, ou réglages du beat invalides",
+  BEAT_INTROUVABLE: "Ce beat n’existe plus",
   // En dernier : la recherche par sous-chaîne doit d'abord trouver les
   // codes précis (CARTE_INTROUVABLE, DOSSIER_INTROUVABLE…).
   INTROUVABLE: "Élément introuvable",

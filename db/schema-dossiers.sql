@@ -408,3 +408,20 @@ create table if not exists freestyle_like (
   primary key (user_id, freestyle_id)
 );
 create index if not exists freestyle_like_freestyle_idx on freestyle_like (freestyle_id);
+
+-- MP2I Freestyle, beats perso (bloc du 8 décembre 2026) : instrumentales
+-- importées ou enregistrées par un membre, visibles de toute la classe.
+-- Tempo et premier temps détectés dans le navigateur ; le fichier (AAC,
+-- 35 mesures depuis le premier temps du décompte, comme public/freestyle)
+-- est dans STORAGE_ROOT/freestyle et compte dans le quota. Clé « u<id> »
+-- dans freestyle.beat et freestyle_battle.beat.
+create table if not exists freestyle_beat (
+  id           bigserial primary key,
+  auteur       uuid not null references app_user(id) on delete cascade,
+  titre        text not null check (char_length(titre) between 1 and 60),
+  bpm          numeric(5,2) not null check (bpm between 50 and 200),
+  storage_name text not null unique check (storage_name ~ '^[a-f0-9]{32}$'),
+  taille       bigint not null default 0,
+  created_at   timestamptz not null default now()
+);
+create index if not exists freestyle_beat_auteur_idx on freestyle_beat (auteur);

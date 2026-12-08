@@ -8,7 +8,8 @@ import { query, queryOne, tx } from "../db";
 import { ErreurMetier } from "../errors";
 import { RACINE } from "../stockage";
 import type { Utilisateur } from "../session";
-import { BEATS, beatDe, dureeManche, dureeMesure } from "./beats";
+import { BEATS, beatDe, clePerso, dureeManche, dureeMesure, idPerso, type Beat } from "./beats";
+import { BPM_MAX, BPM_MIN, MESURES_FICHIER, mesuresValidesBeat } from "./tempo";
 import { mesuresValides, motConnu, tirerMots, type ChoixTheme } from "./mots";
 
 /*
@@ -34,7 +35,8 @@ export function cheminFreestyle(nom: string): string {
 
 export const THEMES_VALIDES = new Set<ChoixTheme>(["aleatoire", "maths", "physique", "info"]);
 
-function lancer(args: string[], delai = 120_000): Promise<void> {
+/** Lance ffmpeg ; renvoie la fin de sa sortie d'erreur (mesures d'ebur128). */
+function lancer(args: string[], delai = 180_000): Promise<string> {
   return new Promise((resolve, reject) => {
     const p = spawn("nice", ["-n", "10", "ffmpeg", ...args], { stdio: ["ignore", "ignore", "pipe"] });
     let erreurs = "";
@@ -43,7 +45,7 @@ function lancer(args: string[], delai = 120_000): Promise<void> {
     p.on("error", (e) => { clearTimeout(minuteur); reject(e); });
     p.on("close", (code) => {
       clearTimeout(minuteur);
-      if (code === 0) resolve();
+      if (code === 0) resolve(erreurs);
       else reject(new Error(`ffmpeg a échoué (${code}) : ${erreurs.trim().split("\n").slice(-3).join(" | ")}`));
     });
   });
@@ -72,14 +74,21 @@ export function lireWav(buf: Buffer): { frequence: number; echantillons: number 
 /* Un mixage à la fois : quatre joueurs d'une battle envoient en même temps. */
 let fileMixage: Promise<unknown> = Promise.resolve();
 
+function enFile<T>(f: () => Promise<T>): Promise<T> {
+  const tache = fileMixage.then(f);
+  fileMixage = tache.catch(() => {});
+  return tache;
+}
+
+/** Un beat (du site ou perso) et son fichier sur disque. */
+export type BeatServeur = { beat: Beat; chemin: string };
+
 /**
  * Pose la voix sur le beat. `decalageMs` > 0 avance la voix (latence du
  * casque et du micro), < 0 la retarde. Renvoie le nom de stockage du AAC.
  */
-export async function mixer(voix: Buffer, beatCle: string, mesures: number, decalageMs: number): Promise<{ nom: string; dureeMs: number; taille: number }> {
-  const beat = beatDe(beatCle);
-  if (!beat) throw new ErreurMetier("FREESTYLE_INVALIDE");
-  const tache = fileMixage.then(async () => {
+export async function mixer(voix: Buffer, { beat, chemin }: BeatServeur, mesures: number, decalageMs: number): Promise<{ nom: string; dureeMs: number; taille: number }> {
+  return enFile(async () => {
     await mkdir(DOSSIER_FREESTYLE, { recursive: true, mode: 0o700 });
     const brut = randomBytes(16).toString("hex");
     const nom = randomBytes(16).toString("hex");
@@ -92,7 +101,7 @@ export async function mixer(voix: Buffer, beatCle: string, mesures: number, deca
     try {
       await lancer([
         "-v", "error", "-y",
-        "-i", join(process.cwd(), "public/freestyle", `${beat.cle}.m4a`),
+        "-i", chemin,
         "-i", cheminFreestyle(brut),
         "-filter_complex",
         `[0:a]atrim=0:${duree.toFixed(3)},afade=t=out:st=${(duree - 2 * temps).toFixed(3)}:d=${(2 * temps).toFixed(3)},volume=0.62[b];` +
@@ -111,17 +120,151 @@ export async function mixer(voix: Buffer, beatCle: string, mesures: number, deca
       await unlink(cheminFreestyle(brut)).catch(() => {});
     }
   });
-  fileMixage = tache.catch(() => {});
-  return tache;
 }
 
 /** La voix couvre-t-elle (à peu près) la durée de la manche ? */
-export function voixPlausible(voix: Buffer, beatCle: string, mesures: number): boolean {
-  const beat = beatDe(beatCle);
+export function voixPlausible(voix: Buffer, beat: Beat, mesures: number): boolean {
   const wav = lireWav(voix);
-  if (!beat || !wav) return false;
+  if (!wav) return false;
   const secondes = wav.echantillons / wav.frequence;
   return secondes >= 1 && secondes <= dureeManche(beat, mesures) + dureeMesure(beat) + 2;
+}
+
+/* --- Beats perso -------------------------------------------------------- */
+
+/** Fichier importé ou enregistré : une chanson entière en WAV tient dedans. */
+export const TAILLE_MAX_BEAT = 60 * 1024 * 1024;
+export const TITRE_MAX_BEAT = 60;
+
+/**
+ * Format reconnu à la signature, imposé à ffmpeg (-f) : jamais de
+ * détection automatique sur un fichier venu d'un membre (une playlist HLS
+ * ou un ffconcat irait lire d'autres fichiers du Pi).
+ */
+export function formatAudio(buf: Buffer): string | null {
+  if (buf.length < 16) return null;
+  const a = (o: number, s: string) => buf.toString("latin1", o, o + s.length) === s;
+  if (a(0, "RIFF") && a(8, "WAVE")) return "wav";
+  if (a(0, "FORM") && (a(8, "AIFF") || a(8, "AIFC"))) return "aiff";
+  if (a(0, "OggS")) return "ogg";
+  if (a(0, "fLaC")) return "flac";
+  if (a(4, "ftyp")) return "mov";
+  if (buf.readUInt32BE(0) === 0x1a45dfa3) return "matroska";
+  if (buf[0] === 0xff && (buf[1] & 0xf6) === 0xf0) return "aac";
+  if (a(0, "ID3") || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)) return "mp3";
+  return null;
+}
+
+type LigneBeat = { id: number; titre: string; auteur: string; auteurId: string; bpm: number; storage_name: string };
+
+const SELECT_BEAT = `
+  select b.id::int as id, b.titre, u.display_name as auteur, b.auteur as "auteurId", b.bpm::float8 as bpm, b.storage_name
+    from freestyle_beat b join app_user u on u.id = b.auteur`;
+
+const versBeat = (r: LigneBeat): Beat => ({
+  cle: clePerso(r.id), titre: r.titre, artiste: r.auteur, licence: "Perso", source: "", bpm: r.bpm,
+  perso: { id: r.id, auteurId: r.auteurId },
+});
+
+/** Les beats perso de la classe, les plus récents d'abord. */
+export async function beatsPerso(): Promise<Beat[]> {
+  return (await query<LigneBeat>(`${SELECT_BEAT} order by b.created_at desc limit 200`)).map(versBeat);
+}
+
+/** Un beat du site ou perso, avec son fichier ; null s'il n'existe pas (ou plus). */
+export async function beatServeur(cle: string): Promise<BeatServeur | null> {
+  const site = beatDe(cle);
+  if (site) return { beat: site, chemin: join(process.cwd(), "public/freestyle", `${site.cle}.m4a`) };
+  const id = idPerso(cle);
+  if (!id) return null;
+  const r = await queryOne<LigneBeat>(`${SELECT_BEAT} where b.id = $1`, [id]);
+  return r ? { beat: versBeat(r), chemin: cheminFreestyle(r.storage_name) } : null;
+}
+
+export type NouveauBeat = { fichier: Buffer; titre: string; bpm: number; debut: number; mesures: number };
+
+export function verifierNouveauBeat(e: Omit<NouveauBeat, "fichier">): string {
+  const titre = e.titre.replace(/\s+/g, " ").trim();
+  if (!titre || [...titre].length > TITRE_MAX_BEAT) throw new ErreurMetier("BEAT_INVALIDE");
+  if (!Number.isFinite(e.bpm) || e.bpm < BPM_MIN || e.bpm > BPM_MAX) throw new ErreurMetier("BEAT_INVALIDE");
+  if (!Number.isFinite(e.debut) || e.debut < 0 || e.debut > 1800) throw new ErreurMetier("BEAT_INVALIDE");
+  if (!mesuresValidesBeat(e.mesures)) throw new ErreurMetier("BEAT_INVALIDE");
+  return titre;
+}
+
+/**
+ * Coupe le beat au format du site : `mesures` mesures à partir de `debut`
+ * (premier temps du décompte), complétées de silence si le fichier est
+ * plus court, répétées jusqu'à 35 mesures, -16 LUFS, fondu sur la fin.
+ */
+export async function preparerBeat(e: NouveauBeat): Promise<{ nom: string; taille: number }> {
+  const format = formatAudio(e.fichier);
+  if (!format) throw new ErreurMetier("BEAT_INVALIDE");
+  const mesure = 240 / e.bpm;
+  const boucle = (e.mesures * mesure).toFixed(4);
+  const total = MESURES_FICHIER * mesure;
+  return enFile(async () => {
+    await mkdir(DOSSIER_FREESTYLE, { recursive: true, mode: 0o700 });
+    const brut = randomBytes(16).toString("hex");
+    const morceau = randomBytes(16).toString("hex");
+    const nom = randomBytes(16).toString("hex");
+    await writeFile(cheminFreestyle(brut), e.fichier, { mode: 0o600, flag: "wx" });
+    try {
+      await lancer([
+        "-v", "error", "-y", "-protocol_whitelist", "file", "-f", format,
+        "-ss", e.debut.toFixed(4), "-i", cheminFreestyle(brut),
+        "-map", "0:a:0", "-vn", "-sn", "-dn", "-t", boucle,
+        "-af", `aresample=44100,apad=whole_dur=${boucle}`,
+        "-ac", "2", "-c:a", "pcm_s16le", "-f", "wav", cheminFreestyle(morceau),
+      ]);
+      // Volume ramené à -16 LUFS comme les beats du site (mesure, puis gain fixe).
+      const mesureVolume = await lancer([
+        "-nostats", "-hide_banner", "-f", "wav", "-i", cheminFreestyle(morceau), "-af", "ebur128", "-f", "null", "-",
+      ]);
+      const integre = Number(/I:\s+(-?[\d.]+) LUFS(?![\s\S]*I:\s)/.exec(mesureVolume)?.[1]);
+      const gain = Number.isFinite(integre) ? Math.max(-20, Math.min(20, -16 - integre)) : 0;
+      await lancer([
+        "-v", "error", "-y", "-protocol_whitelist", "file", "-stream_loop", "-1", "-f", "wav", "-i", cheminFreestyle(morceau),
+        "-t", total.toFixed(4),
+        "-af", `volume=${gain.toFixed(2)}dB,alimiter=limit=0.89:level=false,` +
+          `afade=t=out:st=${(33.5 * mesure).toFixed(4)}:d=${(1.5 * mesure).toFixed(4)}`,
+        "-ac", "2", "-ar", "44100", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-f", "mp4", cheminFreestyle(nom),
+      ]);
+      return { nom, taille: (await stat(cheminFreestyle(nom))).size };
+    } catch (err) {
+      await unlink(cheminFreestyle(nom)).catch(() => {});
+      // Fichier illisible : la faute du fichier, pas du serveur.
+      if (err instanceof Error && err.message.startsWith("ffmpeg a échoué")) {
+        console.error("beat freestyle :", err.message);
+        throw new ErreurMetier("BEAT_INVALIDE");
+      }
+      throw err;
+    } finally {
+      await unlink(cheminFreestyle(brut)).catch(() => {});
+      await unlink(cheminFreestyle(morceau)).catch(() => {});
+    }
+  });
+}
+
+export async function creerBeat(
+  u: Utilisateur, e: NouveauBeat,
+  verifierQuota: (c: PoolClient, userId: string, taille: number) => Promise<void>,
+): Promise<Beat> {
+  const titre = verifierNouveauBeat(e);
+  const bpm = Math.round(e.bpm * 100) / 100;
+  const f = await preparerBeat({ ...e, bpm });
+  try {
+    return await tx(async (c) => {
+      await verifierQuota(c, u.id, f.taille);
+      const r = await c.query<{ id: number }>(
+        `insert into freestyle_beat (auteur, titre, bpm, storage_name, taille) values ($1::uuid, $2, $3, $4, $5) returning id::int as id`,
+        [u.id, titre, bpm, f.nom, f.taille]);
+      return versBeat({ id: r.rows[0].id, titre, auteur: u.display_name, auteurId: u.id, bpm, storage_name: f.nom });
+    });
+  } catch (err) {
+    await unlink(cheminFreestyle(f.nom)).catch(() => {});
+    throw err;
+  }
 }
 
 /* --- Accès ------------------------------------------------------------- */
@@ -144,6 +287,8 @@ export type LigneFreestyle = {
   auteur: string;
   auteurId: string;
   beat: string;
+  /** Titre d'un beat perso (« Beat supprimé » s'il n'existe plus). */
+  beatTitre: string | null;
   theme: string;
   mesures: number;
   mots: string[];
@@ -156,14 +301,17 @@ export type LigneFreestyle = {
 };
 
 const SELECT_LIGNE = `
-  select f.id, u.display_name as auteur, f.auteur as "auteurId", f.beat, f.theme, f.mesures, f.mots,
+  select f.id, u.display_name as auteur, f.auteur as "auteurId", f.beat,
+         case when f.beat ~ '^u[0-9]+$' then coalesce(fb.titre, 'Beat supprimé') end as "beatTitre",
+         f.theme, f.mesures, f.mots,
          f.duree_ms as "dureeMs", f.publie_at is not null as publie,
          (select count(*) from freestyle_like l where l.freestyle_id = f.id)::int as likes,
          exists (select 1 from freestyle_like l where l.freestyle_id = f.id and l.user_id = $1::uuid) as aime,
          b.code as battle, coalesce(f.publie_at, f.created_at)::text as date
     from freestyle f
     join app_user u on u.id = f.auteur
-    left join freestyle_battle b on b.id = f.battle_id`;
+    left join freestyle_battle b on b.id = f.battle_id
+    left join freestyle_beat fb on 'u' || fb.id = f.beat`;
 
 export async function bibliotheque(u: Utilisateur, tri: "recents" | "aimes"): Promise<LigneFreestyle[]> {
   return query<LigneFreestyle>(
@@ -186,6 +334,8 @@ export type EtatBattle = {
   hote: string;
   theme: ChoixTheme;
   beat: string;
+  /** Le beat perso choisi par l'hôte (les invités ne l'ont pas forcément). */
+  beatPerso: Beat | null;
   mesures: number;
   mots: string[];
   /** Instant de départ (ms epoch), null tant que l'hôte n'a pas lancé. */
@@ -231,8 +381,9 @@ export async function etatBattle(u: Utilisateur, code: string): Promise<EtatBatt
       where j.battle_id = $1
       order by j.rejoint_at`, [b.id]);
   const membre = joueurs.some((j) => j.id === u.id);
+  const perso = idPerso(b.beat) ? (await beatServeur(b.beat))?.beat ?? null : null;
   return {
-    code: b.code, hote: b.hote, theme: b.theme, beat: b.beat, mesures: b.mesures,
+    code: b.code, hote: b.hote, theme: b.theme, beat: b.beat, beatPerso: perso, mesures: b.mesures,
     // Les mots restent cachés à qui n'est pas dans la battle.
     mots: membre ? b.mots : [],
     depart: b.depart ? b.depart.getTime() : null,
@@ -299,7 +450,7 @@ export async function agirBattle(u: Utilisateur, code: string, a: ActionBattle):
             mesures = a.mesures;
           }
           if (a.beat !== undefined) {
-            if (!beatDe(a.beat)) throw new ErreurMetier("CHAMPS_MANQUANTS");
+            if (typeof a.beat !== "string" || !(await beatServeur(a.beat))) throw new ErreurMetier("CHAMPS_MANQUANTS");
             await c.query(`update freestyle_battle set beat = $2 where id = $1`, [b.id, a.beat]);
           }
           // Le beat seul ne change pas les mots.
@@ -326,6 +477,7 @@ export async function enregistrerFreestyle(
   verifierQuota: (c: PoolClient, userId: string, taille: number) => Promise<void>,
 ): Promise<number> {
   let reglage: { battleId: number | null; theme: string; beat: string; mesures: number; mots: string[] };
+  let beat: BeatServeur | null;
   if ("battle" in e) {
     const b = await queryOne<{ id: number; theme: string; beat: string; mesures: number; mots: string[]; depart: Date | null; membre: boolean; envoye: boolean }>(
       `select b.id, b.theme, b.beat, b.mesures, b.mots, b.depart,
@@ -336,14 +488,17 @@ export async function enregistrerFreestyle(
     if (!b.membre || !b.depart) throw new ErreurMetier("NON_AUTORISE");
     if (b.envoye) throw new ErreurMetier("BATTLE_DEJA_ENVOYE");
     reglage = { battleId: b.id, theme: b.theme, beat: b.beat, mesures: b.mesures, mots: b.mots };
+    beat = await beatServeur(b.beat);
   } else {
-    if (!THEMES_VALIDES.has(e.theme as ChoixTheme) || !beatDe(e.beat) || !mesuresValides(e.mesures)
+    if (!THEMES_VALIDES.has(e.theme as ChoixTheme) || !mesuresValides(e.mesures)
         || e.mots.length !== e.mesures || !e.mots.every(motConnu)) throw new ErreurMetier("FREESTYLE_INVALIDE");
     reglage = { battleId: null, theme: e.theme, beat: e.beat, mesures: e.mesures, mots: e.mots };
+    beat = await beatServeur(e.beat);
   }
-  if (!voixPlausible(e.voix, reglage.beat, reglage.mesures)) throw new ErreurMetier("FREESTYLE_INVALIDE");
+  if (!beat) throw new ErreurMetier("BEAT_INTROUVABLE");
+  if (!voixPlausible(e.voix, beat.beat, reglage.mesures)) throw new ErreurMetier("FREESTYLE_INVALIDE");
 
-  const mix = await mixer(e.voix, reglage.beat, reglage.mesures, e.decalageMs);
+  const mix = await mixer(e.voix, beat, reglage.mesures, e.decalageMs);
   try {
     return await tx(async (c) => {
       await verifierQuota(c, u.id, mix.taille);

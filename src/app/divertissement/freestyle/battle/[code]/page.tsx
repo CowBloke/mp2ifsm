@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { LienRetour } from "@/components/LienRetour";
 import { Battle } from "@/components/freestyle/Battle";
 import { ErreurMetier } from "@/lib/errors";
-import { codeBattle, etatBattle } from "@/lib/freestyle/serveur";
+import { beatsPerso, codeBattle, etatBattle } from "@/lib/freestyle/serveur";
 import { utilisateurCourant } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export default async function PageBattle({ params }: { params: Promise<{ code: s
     <main>
       <LienRetour href="/divertissement/freestyle" label="Retour à MP2I Freestyle" />
       <header className="page-heading"><h1>Battle</h1></header>
-      <Battle code={code} initial={etat} />
+      <Battle code={code} initial={etat} beatsPerso={await beatsPerso()} />
     </main>
   );
 }

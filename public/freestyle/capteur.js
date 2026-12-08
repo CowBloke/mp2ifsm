@@ -10,7 +10,8 @@ class Capteur extends AudioWorkletProcessor {
     this.tampon = new Float32Array(8192); this.n = 0;
     this.port.onmessage = (e) => {
       if (e.data === "stop") { this.fin = Math.min(this.fin, currentFrame); return; }
-      this.debut = e.data.debut; this.fin = e.data.fin;
+      // Nouvelle prise (« Refaire ») : le nœud resservait sans jamais repartir.
+      this.debut = e.data.debut; this.fin = e.data.fin; this.fini = false; this.n = 0;
     };
   }
   vider() {

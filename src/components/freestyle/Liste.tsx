@@ -29,7 +29,7 @@ export function Liste({ lignes, moi = false }: { lignes: LigneFreestyle[]; moi?:
 export function Ligne({ l, moi }: { l: LigneFreestyle; moi: boolean }) {
   const lecteur = useLecteur();
   const actif = lecteur.id === l.id;
-  const beat = beatDe(l.beat);
+  const titreBeat = l.beatTitre ?? beatDe(l.beat)?.titre ?? l.beat;
   return (
     <li className="fs-ligne" data-actif={actif || undefined}>
       <div className="fs-ligne__haut">
@@ -43,7 +43,7 @@ export function Ligne({ l, moi }: { l: LigneFreestyle; moi: boolean }) {
             {l.battle && <Link href={`/divertissement/freestyle/battle/${l.battle}`} className="fs-badge">Battle</Link>}
           </span>
           <span className="block truncate text-[13px] text-[var(--muted-foreground)]">
-            {nomTheme(l.theme)} · {beat?.titre ?? l.beat} · {duree(l.dureeMs)}
+            {nomTheme(l.theme)} · {titreBeat} · {duree(l.dureeMs)}
           </span>
         </span>
         {moi ? <Gestion l={l} /> : <Coeur id={l.id} likes={l.likes} aime={l.aime} />}
