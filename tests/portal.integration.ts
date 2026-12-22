@@ -322,18 +322,19 @@ try {
   ok(suivanteFlash.ok && suivanteFlash.data?.paquet, "flash session action returns a card with its deck title");
   const notifs = await import("../src/lib/notifications");
   const maintenant = new Date();
+  // 11 h ou 12 h à Paris. Même la nuit, déclencher l'envoi fictif avant
+  // de contrôler son échec, puis poursuivre les tests du navigateur.
+  maintenant.setUTCHours(10, 0, 0, 0);
   const heureParis = notifs.partiesParis(maintenant).h;
   const autreHeure = heureParis === 12 ? 13 : 12;
   await query("update notif_pref set flash_heure=$2 where user_id=$1", [alice, autreHeure]);
   await notifs.tic(maintenant);
   ok((await query("select 1 from notif_envoi where user_id=$1 and genre='flash'", [alice])).length === 0, "daily reminder waits for the chosen hour");
   ok((await action("definirPrefsNotif", [{ flash_heure: 99 }])).data.flash_heure === autreHeure, "out-of-range reminder hour is ignored");
-  if (heureParis >= notifs.FLASH_HEURE_MIN && heureParis <= notifs.FLASH_HEURE_MAX) {
-    await query("update notif_pref set flash_heure=$2 where user_id=$1", [alice, heureParis]);
-    await notifs.tic(maintenant);
-    await notifs.tic(maintenant);
-    ok((await query("select 1 from notif_envoi where user_id=$1 and genre='flash'", [alice])).length === 1, "daily reminder is sent once at the chosen hour");
-  }
+  await query("update notif_pref set flash_heure=$2 where user_id=$1", [alice, heureParis]);
+  await notifs.tic(maintenant);
+  await notifs.tic(maintenant);
+  ok((await query("select 1 from notif_envoi where user_id=$1 and genre='flash'", [alice])).length === 1, "daily reminder is sent once at the chosen hour");
   ok((await query<{ echecs: number }>("select echecs from push_abonnement where endpoint=$1", [abo.endpoint]))[0]?.echecs >= 1, "unreachable push endpoint counts a failure");
   if (process.env.TEST_BROWSER === "1") {
     await query("insert into card(deck_id,recto,verso,author_id) values ($1,'Calculer $2+2$','$4$',$2)", [deck.id, alice]);
