@@ -179,7 +179,7 @@ export function SessionRevision({
   }
 
   return (
-    <div className="-mt-6 flex min-h-[calc(100dvh-var(--bottom-nav-clearance)-1rem)] flex-col md:-mt-12">
+    <div className="revision-session">
       <header className="-ml-3 flex items-center gap-2">
         <Link href={sortie} aria-label="Quitter la session"
               className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-[var(--muted)]">
@@ -199,7 +199,7 @@ export function SessionRevision({
       {/* La carte. Un appui n'importe où révèle (un trou, ou la réponse). */}
       <div
         onClick={avancer}
-        className={`flex flex-1 flex-col justify-center gap-7 py-10 ${revele ? "" : "cursor-pointer"}`}
+        className={`revision-contenu ${revele ? "" : "cursor-pointer"}`}
       >
         <p className="text-[13px] text-[var(--muted-foreground)]">
           {flash ? carte.paquet : deckTitre}{carte.nouvelle ? " · nouvelle carte" : ""}
@@ -229,7 +229,7 @@ export function SessionRevision({
         <p role="alert" className="mb-3 text-[14px] font-medium text-[var(--destructive)]">{erreur}</p>
       )}
 
-      <div className="sticky bottom-[var(--bottom-nav-clearance)] bg-[var(--background)] pb-2 pt-3">
+      <div className="revision-commandes">
         {revele ? (
           <div className="grid grid-cols-4 gap-2">
             {carte.apercu.map((a) => (

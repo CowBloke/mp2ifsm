@@ -161,7 +161,7 @@ function Apercu({ doc, onFermer }: { doc: DocVue; onFermer: () => void }) {
   useEffect(() => { dialog.current?.showModal(); }, []);
   return (
     <dialog ref={dialog} onCancel={onFermer}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-[var(--background)] text-[var(--foreground)] open:flex"
+      className="apercu-document fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-[var(--background)] text-[var(--foreground)] open:flex"
       role="dialog" aria-modal="true" aria-label={`Aperçu de ${doc.original_name}`}
     >
       <div className="flex items-center gap-3 border-b px-4 py-2 lg:px-6">

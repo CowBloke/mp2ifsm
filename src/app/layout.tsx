@@ -7,6 +7,7 @@ import { GROUPE_MAX } from "@/lib/colloscope";
 import { utilisateurCourant } from "@/lib/session";
 import { InvitationsNotifications } from "@/components/Notifications";
 import { lireEtatNotif } from "@/lib/notif-prefs";
+import { initialiserTheme } from "@/lib/theme-portail";
 
 export const metadata: Metadata = {
   title: "MP2I/FSM — Portail de classe",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     "Fiches de révision, colles, documents partagés, échéances et marché de prédiction de la classe MP2I/FSM.",
   applicationName: "mp2ifsm",
   // Web app installable (écran d'accueil) : indispensable aux notifications sur iOS.
-  appleWebApp: { capable: true, title: "MP2I/FSM", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "MP2I/FSM", statusBarStyle: "black-translucent" },
   icons: {
     icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f9f9f9",
+  viewportFit: "cover",
 };
 
 /*
@@ -39,7 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="fr" className={GeistSans.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('mp2-theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}})()` }} />
+        <script dangerouslySetInnerHTML={{ __html: initialiserTheme }} />
         {/* Jetons partagés de la plateforme (tweakcn) : couleurs et rayons. */}
         <link rel="stylesheet" href="https://cowbloke.com/theme/tweakcn.css" />
         {/* KaTeX auto-hébergé (public/katex) : aucun CDN, la CSP n'a

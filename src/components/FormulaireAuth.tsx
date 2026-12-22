@@ -15,8 +15,8 @@ export function FormulaireAuth({ mode }: { mode: "connexion" | "inscription" }) 
   const [etat, envoyer] = useActionState(action, null);
 
   return (
-    <main className="mx-auto flex min-h-[80dvh] max-w-[400px] flex-col justify-center">
-      <div className="mb-10">
+    <main className="authentification verre">
+      <div className="mb-7">
         <h1 className="titre-page">MP2I/FSM</h1>
       </div>
 

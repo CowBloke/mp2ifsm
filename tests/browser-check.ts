@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 export async function browserCheck(base: string, token: string) {
   const captures = process.env.CAPTURES ?? "/tmp";
   const profile = await mkdtemp("/tmp/mp2-browser-");
-  const browser = spawn("/usr/bin/chromium", ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
+  const browser = spawn(process.env.CHROMIUM_BIN ?? "/usr/bin/chromium", ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
     "--no-default-browser-check", "--remote-debugging-port=4262", "--remote-debugging-address=127.0.0.1",
     `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore", detached: true });
   let ws: WebSocket | undefined;
@@ -58,6 +58,36 @@ export async function browserCheck(base: string, token: string) {
       await writeFile(`${captures}/mp2i-portal-${nom}.png`, Buffer.from(image.data, "base64"));
     }
     await capture("dashboard");
+    // Changer de format sans recharger reproduit une rotation et la variation
+    // de hauteur des barres de Safari. Chromium ne fournit pas d'encoche.
+    assert.ok(await evaluate('document.querySelector("meta[name=viewport]").content.includes("viewport-fit=cover")'));
+    for (const [width, height, haut, cote, bas] of [
+      [320, 568, 0, 0, 0], [393, 852, 59, 0, 34], [393, 704, 59, 0, 34],
+      [568, 320, 0, 0, 0], [852, 393, 0, 59, 21], [1280, 800, 0, 0, 0],
+    ]) {
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+      const correct = await evaluate(`(async () => {
+        const racine = document.documentElement;
+        racine.style.setProperty("--safe-top", "${haut}px");
+        racine.style.setProperty("--safe-bottom", "${bas}px");
+        racine.style.setProperty("--safe-left", "${cote}px");
+        racine.style.setProperty("--safe-right", "${cote}px");
+        await document.fonts.ready;
+        const liens = [...document.querySelectorAll(".bottom-nav a")];
+        return racine.scrollWidth <= innerWidth && document.querySelector("h1").getBoundingClientRect().top >= ${haut}
+          && liens.length === 5 && liens.every(lien => {
+            const r = lien.getBoundingClientRect();
+            const texte = lien.querySelector(".bottom-nav__label").getBoundingClientRect();
+            return r.width >= 44 && r.height >= 44 && r.left >= ${cote}
+              && r.right <= innerWidth - ${cote} && r.bottom <= innerHeight - ${bas}
+              && texte.left >= r.left - 1 && texte.right <= r.right + 1
+              && lien.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+          });
+      })()`);
+      assert.ok(correct, `navigation et marges à ${width} × ${height}`);
+    }
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    console.log("PASS cinq liens accessibles en portrait, en paysage et sur ordinateur");
     for (const [chemin, nom, texte] of [
       ["/fiches", "fiches", "Fiches"], ["/documents", "documents", "Documents"],
       ["/divertissement", "divertissement", "Divertissement"],
@@ -101,6 +131,8 @@ export async function browserCheck(base: string, token: string) {
     await until(`document.documentElement.classList.contains("dark") === ${expectedDark}`);
     await send("Page.reload");
     await until(`document.documentElement.classList.contains("dark") === ${expectedDark} && !!document.querySelector('button[aria-pressed="${expectedDark}"]')`);
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("meta[name=theme-color]"), m => m.content)'),
+      [expectedDark ? "#111111" : "#f9f9f9"], "une seule couleur pour la barre du navigateur après rechargement");
     await capture("profil");
     await send("Page.navigate", { url: base + "/marche" });
     await until('document.body.innerText.includes("Proposer un pari")');
@@ -111,6 +143,10 @@ export async function browserCheck(base: string, token: string) {
     console.log("PASS theme toggle, reload persistence and mobile proposal form");
     await send("Page.navigate", { url: base + "/fiches/integration/reviser" });
     await until('document.body.innerText.includes("Afficher la réponse")');
+    await send("Emulation.setDeviceMetricsOverride", { width: 568, height: 320, deviceScaleFactor: 1, mobile: true });
+    assert.ok(await evaluate(`document.querySelector(".revision-face").getBoundingClientRect().bottom
+      <= document.querySelector(".revision-commandes").getBoundingClientRect().top`), "la réponse ne masque pas la question");
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     // Give React hydration a frame before dispatching keyboard shortcuts.
     await evaluate('new Promise(r => setTimeout(r, 500))');
     await send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
