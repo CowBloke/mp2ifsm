@@ -74,7 +74,7 @@ export async function browserCheck(base: string, token: string) {
         racine.style.setProperty("--safe-right", "${cote}px");
         await document.fonts.ready;
         const liens = [...document.querySelectorAll(".bottom-nav a")];
-        return racine.scrollWidth <= innerWidth && document.querySelector("h1").getBoundingClientRect().top >= ${haut}
+        return innerWidth === ${width} && racine.scrollWidth <= innerWidth && document.querySelector("h1").getBoundingClientRect().top >= ${haut}
           && liens.length === 5 && liens.every(lien => {
             const r = lien.getBoundingClientRect();
             const texte = lien.querySelector(".bottom-nav__label").getBoundingClientRect();
@@ -146,15 +146,24 @@ export async function browserCheck(base: string, token: string) {
     await send("Emulation.setDeviceMetricsOverride", { width: 568, height: 320, deviceScaleFactor: 1, mobile: true });
     assert.ok(await evaluate(`document.querySelector(".revision-face").getBoundingClientRect().bottom
       <= document.querySelector(".revision-commandes").getBoundingClientRect().top`), "la réponse ne masque pas la question");
-    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     // Give React hydration a frame before dispatching keyboard shortcuts.
     await evaluate('new Promise(r => setTimeout(r, 500))');
     await send("Input.dispatchKeyEvent", { type: "keyDown", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: " ", code: "Space", windowsVirtualKeyCode: 32 });
     await until('document.body.innerText.includes("Difficile") && document.body.innerText.includes("Facile")');
+    assert.ok(await evaluate(`(async () => {
+      scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise(r => requestAnimationFrame(r));
+      const notes = [...document.querySelectorAll(".revision-commandes .grid button")];
+      const barre = document.querySelector(".bottom-nav").getBoundingClientRect();
+      return notes.length === 4 && notes.every(b => {
+        const r = b.getBoundingClientRect();
+        return r.bottom <= barre.top && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+    })()`), "les quatre notes sont atteignables en paysage");
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     assert.ok(await evaluate('document.documentElement.scrollWidth <= 390'), "review fits mobile viewport");
-    const review = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
-    await writeFile("/tmp/mp2i-portal-review.png", Buffer.from(review.data, "base64"));
+    await capture("review");
     await send("Input.dispatchKeyEvent", { type: "keyDown", key: "3", code: "Digit3", windowsVirtualKeyCode: 51 });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: "3", code: "Digit3", windowsVirtualKeyCode: 51 });
     await until('document.body.innerText.includes("Session terminée")');

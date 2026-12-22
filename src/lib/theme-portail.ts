@@ -11,6 +11,7 @@ export const initialiserTheme = `(function(){
   try { t = localStorage.getItem('mp2-theme') } catch {}
   var d = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.classList.toggle('dark', d);
+  document.documentElement.classList.toggle('ios-standalone', navigator.standalone === true);
   document.documentElement.style.colorScheme = d ? 'dark' : 'light';
   var m = document.querySelector('meta[name=theme-color]') || document.createElement('meta');
   m.name = 'theme-color';

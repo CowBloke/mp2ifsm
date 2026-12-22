@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { startTransition, useEffect, useOptimistic, useState } from "react";
 import type { GlassLens } from "@/lib/vendor/bilalgursen/glass-lens";
 
 const ONGLETS: { href: string; label: string; icone: string; aussi?: string[] }[] = [
@@ -44,20 +44,33 @@ function Lentille({ valeur }: { valeur: string | null }) {
 
 export function BarreNavigation() {
   const chemin = usePathname();
+  const router = useRouter();
   const actif = ONGLETS.find(({ href, aussi = [] }) =>
     [href, ...aussi].some((h) => chemin === h || (h !== "/" && chemin.startsWith(h + "/"))),
   );
+  // La lentille rejoint le doigt dès le départ. À la fin de la transition,
+  // y compris si elle est interrompue, la route affichée reprend la main.
+  // Seule la page réellement ouverte porte aria-current.
+  const [selection, anticiper] = useOptimistic(actif?.href ?? null);
 
   return (
     <nav aria-label="Navigation principale" className="bottom-nav">
       <div className="bottom-nav__tabs" data-glass-host="">
-        <Lentille valeur={actif?.href ?? null} />
+        <Lentille valeur={selection} />
         {ONGLETS.map((o) => (
           <Link key={o.href} href={o.href} className="bottom-nav__link" data-glass-link=""
+                onNavigate={(event) => {
+                  event.preventDefault();
+                  startTransition(() => {
+                    anticiper(o.href);
+                    router.push(o.href);
+                  });
+                }}
+                data-selected={selection === o.href ? "" : undefined}
                 aria-current={actif === o ? "page" : undefined} aria-label={o.label}>
-            {actif === o && <span aria-hidden data-glass-highlight="" />}
+            {selection === o.href && <span aria-hidden data-glass-highlight="" />}
             <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"
-                 fill="none" stroke="currentColor" strokeWidth={actif === o ? 2 : 1.7}
+                 fill="none" stroke="currentColor" strokeWidth={selection === o.href ? 2 : 1.7}
                  strokeLinecap="round" strokeLinejoin="round">
               <path d={o.icone} />
             </svg>

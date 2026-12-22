@@ -43,8 +43,11 @@ export function SessionRevision({
   const sortie = deckSlug ? `/fiches/${deckSlug}` : "/fiches";
   const rectoRef = useRef<HTMLDivElement>(null);
 
-  // Remis à zéro à chaque nouvelle carte, pour mesurer le temps de réponse.
-  useEffect(() => { debutRef.current = Date.now(); }, [carte?.cardId]);
+  // Après une réponse longue, la question suivante commence en haut de page.
+  useEffect(() => {
+    debutRef.current = Date.now();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [carte?.cardId]);
 
   const restant = carte
     ? carte.restant.nouvelles + carte.restant.apprentissage + carte.restant.a_revoir

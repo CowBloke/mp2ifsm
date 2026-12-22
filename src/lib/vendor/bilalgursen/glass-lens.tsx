@@ -31,9 +31,10 @@ function cornerOf(el: Element, w: number, h: number) {
 const svgCache = new WeakMap<Element, Map<string, HTMLImageElement>>()
 
 function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string, x: number, y: number, w: number, h: number, redraw: () => void) {
-  let byColor = svgCache.get(el)
-  if (!byColor) svgCache.set(el, (byColor = new Map()))
-  let img = byColor.get(color)
+  let variants = svgCache.get(el)
+  if (!variants) svgCache.set(el, (variants = new Map()))
+  const key = [color, w, h, el.getAttribute('stroke-width')].join('/')
+  let img = variants.get(key)
   if (!img) {
     const clone = el.cloneNode(true) as SVGSVGElement
     clone.removeAttribute('class')
@@ -44,7 +45,7 @@ function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string
     img = new Image()
     img.onload = redraw
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`
-    byColor.set(color, img)
+    variants.set(key, img)
   }
   if (img.complete && img.naturalWidth) ctx.drawImage(img, x, y, w, h)
 }
@@ -168,6 +169,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
     let pressed = false
     /** The one pointer a press follows: a second finger on the options changes nothing. */
     let finger = -1
+    let origin: Element | null = null
     /** Whether the selection last changed by a key (an arrow): the lens is there at once then, as a key is pressed often. */
     let byKey = false
     /** Drag coordinates along the container; after `appear()`, the cross-axis coordinate stays where the press landed. */
@@ -248,6 +250,9 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       let best: ReturnType<typeof options>[number] | null = null
       let d = Infinity
       for (const o of list) {
+        // Des libellés différents donnent des largeurs différentes. Une
+        // extrémité de « Divertissement » appartient toujours à ce lien.
+        if (x >= o.x - o.w / 2 && x < o.x + o.w / 2 && y >= o.y - o.h / 2 && y < o.y + o.h / 2) return o
         const dd = vertical
           ? Math.abs(o.y - y) + (col ? 0 : Math.max(0, Math.abs(o.x - x) - o.w / 2) * 4)
           : Math.abs(o.x - x) + Math.abs(o.y - y) * 4
@@ -270,10 +275,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
       view.dirty = true
-      setTimeout(() => {
-        const el = root.querySelector('[data-glass-highlight]')?.parentElement
-        if (!active && el) selectedColor = getComputedStyle(el).color
-      }, 400)
+      wasTraveling = false
     }
     let wasTraveling = false
     const start = () => {
@@ -404,14 +406,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
         root.dataset.glassMoving = ''
         root.dataset.glassTraveling = ''
       },
-      lost: () => {
-        clearTimeout(holdTimer)
-        clearTimeout(graceTimer)
-        pressed = false
-        finger = -1
-        dragX = dragY = null
-        stop()
-      },
+      lost: () => cancelPress(),
     }
 
     const measure = (): Box | null => {
@@ -530,31 +525,48 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       }
       engine.wake()
     }
-    const onUp = (e: PointerEvent) => {
-      if (e.pointerId !== finger) return
+    const release = () => {
       finger = -1
+      origin = null
       removeEventListener('pointermove', onMove)
       removeEventListener('pointerup', onUp)
       removeEventListener('pointercancel', onUp)
+      removeEventListener('blur', onBlur)
       clearTimeout(holdTimer)
       holdTimer = 0
       pressed = false
+      dragX = dragY = null
+    }
+    const cancelPress = () => {
+      if (pressed) ignoreClickUntil = Infinity // réinitialisé au prochain pointerdown
+      release()
+      clearTimeout(graceTimer)
+      stop()
+    }
+    const onBlur = () => {
+      cancelPress()
+      engine.wake()
+    }
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== finger) return
+      let chosen: HTMLElement | null = null
       if (moved && (dragX !== null || dragY !== null) && e.type === 'pointerup') {
         ignoreClickUntil = performance.now() + 450
         const rect = root.getBoundingClientRect()
         const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom
-        const near = inside && nearest(dragX ?? mx.x, dragY ?? my.x)
-        if (near && !near.el.querySelector('[data-glass-highlight]')) {
-          near.el.click()
-        } else if (near) apart = false
+        const near = inside && nearest(localX(e), localY(e))
+        // Un petit déplacement dans le lien actif conserve son action
+        // normale : revenir, par exemple, d'un paquet à la liste des fiches.
+        if (near && (near.el === origin || !near.el.querySelector('[data-glass-highlight]'))) chosen = near.el
       }
+      release()
+      chosen?.click()
       // Let go where it appeared: the click that follows chooses the option. A press that is
       // cancelled, or one no click follows, chooses nothing.
       if (apart) {
         if (e.type === 'pointercancel') leave()
         else graceTimer = window.setTimeout(leave, GRACE)
       }
-      dragX = dragY = null
       engine.wake()
     }
     const onDown = (e: PointerEvent) => {
@@ -568,6 +580,8 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       // A new press ends glass that was on its way out.
       if (leaving) stop()
       syncOrientation()
+      sync(false)
+      origin = option
       pressed = true
       finger = e.pointerId
       moved = false
@@ -582,6 +596,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       addEventListener('pointermove', onMove)
       addEventListener('pointerup', onUp)
       addEventListener('pointercancel', onUp)
+      addEventListener('blur', onBlur)
       engine.wake()
     }
     const onKey = () => {
@@ -602,11 +617,20 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       view.visible = entry.isIntersecting
     })
     io.observe(root)
+    let observed = false
     const ro = new ResizeObserver(() => {
       syncOrientation()
-      if (!active) sync(false)
+      // Une rotation ou le chargement de la police peut déplacer les liens,
+      // même si la barre garde sa largeur. Abandonner les anciennes coordonnées.
+      if (observed && (pressed || active)) {
+        cancelPress()
+        engine.wake()
+      }
+      observed = true
+      sync(false)
     })
     ro.observe(root)
+    for (const { el } of options()) ro.observe(el)
     engine.add(view)
 
     return () => {
@@ -619,10 +643,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       root.removeEventListener('pointerdown', onDown)
       root.removeEventListener('keydown', onKey, { capture: true })
       root.removeEventListener('dragstart', onDragStart)
-      removeEventListener('pointermove', onMove)
-      removeEventListener('pointerup', onUp)
-      removeEventListener('pointercancel', onUp)
-      clearTimeout(holdTimer)
+      release()
       clearTimeout(graceTimer)
       fade?.cancel()
       root.style.touchAction = touchAction
