@@ -38,7 +38,7 @@ export async function browserCheck(base: string, token: string) {
     }
     async function until(expression: string) {
       for (let i = 0; i < 100; i++) {
-        if (await evaluate(`!!document.body && (${expression})`)) return;
+        if (await evaluate(`!!document.body && !!(${expression})`)) return;
         await new Promise(r => setTimeout(r, 100));
       }
       throw new Error(`Browser timed out: ${expression}; ${await evaluate("JSON.stringify({url: location.href, body: document.body.innerText.slice(0, 1200)})")}`);
@@ -88,6 +88,32 @@ export async function browserCheck(base: string, token: string) {
     }
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     console.log("PASS cinq liens accessibles en portrait, en paysage et sur ordinateur");
+    // Ralentir uniquement les requêtes vers Documents, préchargement compris.
+    // Tant que la réponse manque, la sélection visuelle et la page courante
+    // ont des rôles différents. Une nouvelle page rétablit le fetch normal.
+    const attente = await send("Page.addScriptToEvaluateOnNewDocument", { source: `{
+      const charger = window.fetch;
+      const patienter = new Promise(r => { window.ouvrirDocuments = r; });
+      window.fetch = async (entree, ...args) => {
+        const url = new URL(entree instanceof Request ? entree.url : entree, location.href);
+        if (url.pathname === "/documents") await patienter;
+        return charger.call(window, entree, ...args);
+      };
+    }` });
+    await send("Page.navigate", { url: base + "/fiches/integration" });
+    await until(`window.ouvrirDocuments && document.querySelector('.bottom-nav a[href="/fiches"][aria-current="page"]')`);
+    await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: attente.identifier });
+    await evaluate('new Promise(r => setTimeout(r, 500))');
+    await evaluate(`document.querySelector('.bottom-nav a[href="/documents"]').click()`);
+    await until(`document.querySelector('.bottom-nav a[href="/documents"] [data-glass-highlight]')`);
+    await evaluate('new Promise(r => setTimeout(r, 1000))');
+    assert.ok(await evaluate(`location.pathname === "/fiches/integration"
+      && document.querySelector('.bottom-nav [aria-current="page"]').pathname === "/fiches"
+      && document.querySelector("[data-glass-highlight]").parentElement.pathname === "/documents"`),
+      "la lentille reste à destination pendant le chargement");
+    await evaluate("window.ouvrirDocuments()");
+    await until(`location.pathname === "/documents" && document.querySelector('.bottom-nav a[href="/documents"][aria-current="page"]')`);
+    console.log("PASS sélection immédiate et page courante pendant une navigation lente");
     for (const [chemin, nom, texte] of [
       ["/fiches", "fiches", "Fiches"], ["/documents", "documents", "Documents"],
       ["/divertissement", "divertissement", "Divertissement"],
@@ -97,6 +123,18 @@ export async function browserCheck(base: string, token: string) {
       await until(`document.querySelector("h1")?.innerText === "${texte}" && !document.querySelector(".skeleton")`);
       assert.ok(await evaluate('document.documentElement.scrollWidth <= 390'), `${nom} fits mobile viewport`);
       await capture(nom);
+      if (chemin === "/divertissement") {
+        await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
+        assert.ok(await evaluate(`(async () => {
+          await document.fonts.ready;
+          const lien = document.querySelector('.bottom-nav a[aria-current="page"]');
+          const nom = lien.querySelector('.bottom-nav__label').getBoundingClientRect();
+          const zone = lien.getBoundingClientRect();
+          return innerWidth === 320 && lien.pathname === '/divertissement' && nom.width > 0
+            && nom.left >= zone.left && nom.right <= zone.right && zone.right <= innerWidth;
+        })()`), "Divertissement actif tient à 320 px");
+        await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      }
     }
     // Les formulaires de création s'ouvrent dans une fenêtre modale.
     await send("Page.navigate", { url: base + "/fiches" });

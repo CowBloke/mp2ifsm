@@ -147,10 +147,11 @@ body::before {
 .ios-standalone body::after {
   content: "";
   position: fixed; inset: 0 0 auto; z-index: 110; pointer-events: none;
-  height: calc(var(--safe-top) * 1.18);
-  background: linear-gradient(110deg, #564d70, #845b49);
-  -webkit-mask-image: linear-gradient(#000 30%, rgb(0 0 0 / 0.94) 64%, transparent);
-  mask-image: linear-gradient(#000 30%, rgb(0 0 0 / 0.94) 64%, transparent);
+  height: calc(var(--safe-top) * 1.24);
+  background: linear-gradient(110deg, #434577, #784533);
+  --fondu-statut: linear-gradient(#000 10%, rgb(0 0 0 / 0.88) 58%, rgb(0 0 0 / 0.25) 83%, transparent);
+  -webkit-mask-image: var(--fondu-statut);
+  mask-image: var(--fondu-statut);
 }
 .ios-standalone.dark body::after { background: linear-gradient(110deg, #25232d, #31261f); }
 .has-navigation { padding-bottom: var(--bottom-nav-clearance); }
@@ -561,7 +562,7 @@ textarea:not(.champ-nu):focus, select:not(.champ-nu):focus {
   background: #000; color: #fff;
 }
 .reels__haut {
-  position: absolute; z-index: 2; top: 0; inset-inline: 0;
+  position: absolute; z-index: 2; top: 0;
   display: flex; align-items: center; gap: 4px;
   left: var(--safe-left); right: var(--safe-right);
   width: min(100% - var(--safe-left) - var(--safe-right), 480px); margin-inline: auto;
@@ -601,12 +602,17 @@ textarea:not(.champ-nu):focus, select:not(.champ-nu):focus {
 .reels__pop { animation: reels-pop 300ms ease-out; }
 @keyframes reels-pop { 40% { transform: scale(1.25); } }
 .reels__bas { position: absolute; left: 0; right: 76px; bottom: 18px; padding-left: 16px; text-shadow: 0 1px 6px rgb(0 0 0 / 0.45); }
-/* Dans Réels, réserver à la légende sa hauteur réelle. Sur un téléphone
-   couché, le nombre et les trois actions doivent encore tenir au-dessus du dock. */
+/* Dans Réels, le fond remplit l'écran. Seul le texte est limité en largeur.
+   La légende garde sa hauteur même en paysage sur un petit téléphone. */
+.reels:not(.videos) .reels__ecran {
+  width: 100%;
+  --marge-droite: max(var(--safe-right), 50% - 240px);
+}
 .reels:not(.videos) .reels__ecran[data-index] {
   display: grid; grid-template-rows: minmax(0, 1fr) auto;
-  padding: calc(62px + var(--safe-top)) 76px 18px 16px;
+  padding: calc(62px + var(--safe-top)) calc(var(--marge-droite) + 76px) 18px calc(max(var(--safe-left), 50% - 240px) + 16px);
 }
+.reels:not(.videos) .reels__actions { right: calc(var(--marge-droite) + 8px); }
 .reels:not(.videos) .reels__nombre { position: static; padding: 0; container-type: size; }
 .reels:not(.videos) .reels__bas { position: static; padding: 0; min-width: 0; }
 @media (max-height: 500px) {
