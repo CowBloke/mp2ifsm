@@ -8,7 +8,7 @@ import { marchesBientotFermes, resumeFiches } from "@/lib/dashboard";
 import { echeancesAVenir } from "@/lib/echeances";
 import { deMatiere, jourRelatif, prochainesColles } from "@/lib/colles";
 import { listerMatieres } from "@/lib/matieres";
-import { lireMessageAccueil } from "@/lib/accueil";
+import { lireMessageAccueil, salutationAccueil } from "@/lib/accueil";
 import { MessageAccueil } from "@/components/MessageAccueil";
 import { styleMatiere } from "@/components/Matiere";
 import { utilisateurCourant } from "@/lib/session";
@@ -24,10 +24,7 @@ export default async function Accueil() {
   const u = await utilisateurCourant();
   if (!u) redirect("/connexion");
 
-  const heureParis = Number(new Date().toLocaleString("fr-FR", {
-    timeZone: "Europe/Paris", hour: "2-digit", hour12: false,
-  }));
-  const salutation = heureParis < 5 ? "Bonne nuit" : heureParis < 18 ? "Bonjour" : "Bonsoir";
+  const salutation = salutationAccueil(new Date());
 
   return (
     <main className="accueil">

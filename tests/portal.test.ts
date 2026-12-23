@@ -6,8 +6,23 @@ import { detecterType, cheminDe } from "../src/lib/stockage";
 import { rendreContenu } from "../src/lib/rendu";
 import { ecrireApkg, lireApkg, texteVersHtml } from "../src/lib/anki";
 import { lireFormulaire } from "../src/lib/uploads";
+import { salutationAccueil } from "../src/lib/accueil";
 
 process.env.SESSION_SECRET = "test-only-secret";
+
+test("the homepage greeting follows Paris time in winter and summer", () => {
+  for (const [instant, texte] of [
+    ["2026-12-22T23:00:00Z", "Bonne nuit"],
+    ["2026-12-23T03:59:59Z", "Bonne nuit"],
+    ["2026-12-23T04:00:00Z", "Bonjour"],
+    ["2026-12-23T16:59:59Z", "Bonjour"],
+    ["2026-12-23T17:00:00Z", "Bonsoir"],
+    ["2026-07-14T03:00:00Z", "Bonjour"],
+    ["2026-07-14T16:00:00Z", "Bonsoir"],
+  ]) {
+    assert.equal(salutationAccueil(new Date(instant)), texte, instant);
+  }
+});
 
 test("FSRS previews match all scheduled answers for new and mature cards", () => {
   const now = new Date("2026-09-19T12:00:00Z");
