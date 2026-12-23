@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { FOND_CLAIR, FOND_SOMBRE } from "@/lib/theme-portail";
 export function ThemeToggle() {
  const [dark,setDark] = useState(false);
  useEffect(() => { setDark(document.documentElement.classList.contains('dark')); },[]);
@@ -7,6 +8,7 @@ export function ThemeToggle() {
   const next = !dark;
   document.documentElement.classList.toggle('dark',next);
   document.documentElement.style.colorScheme = next ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', next ? FOND_SOMBRE : FOND_CLAIR);
   try { localStorage.setItem('mp2-theme',next?'dark':'light'); } catch {}
   setDark(next);
  }

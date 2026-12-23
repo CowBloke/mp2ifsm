@@ -60,7 +60,7 @@ export function MessageAccueil({ texte, estAdmin }: { texte: string; estAdmin: b
 
   if (!texte) {
     return (
-      <button type="button" onClick={() => setEdition(true)} className="lien-discret -my-6 self-start">
+      <button type="button" onClick={() => setEdition(true)} className="lien-discret self-start">
         + Message pour la classe
       </button>
     );
@@ -68,8 +68,12 @@ export function MessageAccueil({ texte, estAdmin }: { texte: string; estAdmin: b
 
   return (
     <section aria-label="Message de la classe"
-             className="flex items-start gap-3 rounded-[var(--radius-lg)] bg-[var(--secondary)] p-4
+             className="accueil__message flex items-start gap-3 rounded-[var(--radius-lg)] bg-[var(--secondary)] p-4
                         text-[var(--secondary-foreground)]">
+      <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 8h4l11-5v16L8 14H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2ZM8 8v6m-4 0 1.5 6h4L8 14m13-5a3 3 0 0 1 0 4" />
+      </svg>
       <p className="min-w-0 flex-1 whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]">
         {texte}
       </p>

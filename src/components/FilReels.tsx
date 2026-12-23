@@ -133,7 +133,8 @@ function EcranReel({ reel, index, actif, etat, onAimer, onSuivre, onCommentaires
              style={{ "--h": reel.teinte } as React.CSSProperties}
              onPointerUp={tap}>
       <div className="reels__nombre">
-        <p className="tabular font-bold leading-[1.05] tracking-tight" style={{ fontSize: taille }}>{reel.valeur}</p>
+        <p className="tabular font-bold leading-[1.05] tracking-tight"
+           style={{ fontSize: `min(${taille}px, ${148 / longueur}cqw, 60cqh)` }}>{reel.valeur}</p>
         {reel.sous && <p className="mt-3 text-[22px] font-medium opacity-80 tabular">{reel.sous}</p>}
       </div>
 

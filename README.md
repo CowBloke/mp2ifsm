@@ -192,6 +192,22 @@ La purge n’est pas une action serveur accessible depuis le navigateur.
 Sauvegarder ensemble PostgreSQL et `STORAGE_ROOT`, avec les mêmes restrictions
 d’accès ; une sauvegarde de la base seule ne contient aucun fichier.
 
+## Navigation et affichage mobile
+
+Le fond du portail s’étend jusqu’aux bords de l’écran. Les variables
+`--safe-top`, `--safe-right`, `--safe-bottom` et `--safe-left` de
+`src/app/globals.css` protègent le contenu des découpes de l’appareil.
+Pour une vue plein écran au-dessus de la navigation, utiliser la hauteur
+dynamique `100dvh` et réserver `--bottom-nav-clearance`, qui inclut déjà
+la marge basse. Les écrans sans barre ont leur propre marge.
+
+Les cinq liens de `BarreNavigation` fonctionnent sans WebGL2. La lentille
+de [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass)
+est chargée côté client quand les préférences d’affichage le permettent.
+Elle déforme les icônes et les noms des rubriques pendant le geste.
+[La notice](src/lib/vendor/bilalgursen/NOTICE.md) précise la version,
+les adaptations et la licence MIT.
+
 ## Validation et mise en service du portail
 
 ```bash
@@ -200,7 +216,8 @@ npm run typecheck
 NEXT_BUILD_DIR=.next-portal-check npm run build
 # Crée puis supprime un schéma de test et un stockage temporaire ; port 4261.
 node --env-file=.env --conditions=react-server --import tsx tests/portal.integration.ts
-# Ajoute Chromium, viewport mobile, Espace et touche 3 ; port CDP 4262.
+# Ajoute Chromium, les marges en portrait et paysage et les raccourcis de révision.
+# CHROMIUM_BIN permet de choisir le binaire local. Le port CDP est 4262.
 TEST_BROWSER=1 node --env-file=.env --conditions=react-server --import tsx tests/portal.integration.ts
 ```
 

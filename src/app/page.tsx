@@ -8,8 +8,9 @@ import { marchesBientotFermes, resumeFiches } from "@/lib/dashboard";
 import { echeancesAVenir } from "@/lib/echeances";
 import { deMatiere, jourRelatif, prochainesColles } from "@/lib/colles";
 import { listerMatieres } from "@/lib/matieres";
-import { lireMessageAccueil } from "@/lib/accueil";
+import { lireMessageAccueil, salutationAccueil } from "@/lib/accueil";
 import { MessageAccueil } from "@/components/MessageAccueil";
+import { styleMatiere } from "@/components/Matiere";
 import { utilisateurCourant } from "@/lib/session";
 import { jeuOuvertPour } from "./jeu/acces";
 
@@ -23,13 +24,10 @@ export default async function Accueil() {
   const u = await utilisateurCourant();
   if (!u) redirect("/connexion");
 
-  const heureParis = Number(new Date().toLocaleString("fr-FR", {
-    timeZone: "Europe/Paris", hour: "2-digit", hour12: false,
-  }));
-  const salutation = heureParis < 5 ? "Bonne nuit" : heureParis < 18 ? "Bonjour" : "Bonsoir";
+  const salutation = salutationAccueil(new Date());
 
   return (
-    <main className="flex flex-col gap-10">
+    <main className="accueil">
       <header className="flex items-center justify-between gap-4">
         <h1 className="titre-page min-w-0 [overflow-wrap:anywhere]">
           {salutation}, {u.display_name}
@@ -44,7 +42,7 @@ export default async function Accueil() {
             </Link>
           ) : null}
           <LienProfil aria-label="Profil"
-                      className="grid h-11 w-11 place-items-center rounded-full bg-[var(--secondary)]
+                      className="accueil__avatar grid h-11 w-11 place-items-center rounded-full bg-[var(--secondary)]
                                  text-[16px] font-semibold text-[var(--secondary-foreground)]">
             {u.display_name.trim().charAt(0).toLocaleUpperCase("fr") || "?"}
           </LienProfil>
@@ -56,18 +54,19 @@ export default async function Accueil() {
         <Message estAdmin={u.role === "admin"} />
       </Suspense>
 
-      <Suspense fallback={<div className="skeleton h-[220px]" />}>
-        <Semaine groupe={u.groupe_colle} />
-      </Suspense>
-
-      <ul>
-        <Suspense fallback={<li className="skeleton h-16" />}>
-          <Revisions userId={u.id} />
+      <div className="accueil__tableau">
+        <Suspense fallback={<div className="skeleton h-[220px]" />}>
+          <Semaine groupe={u.groupe_colle} />
         </Suspense>
-        <Suspense fallback={null}>
-          <MarcheProche userId={u.id} />
-        </Suspense>
-      </ul>
+        <ul className="accueil__liens verre">
+          <Suspense fallback={<li className="skeleton h-16" />}>
+            <Revisions userId={u.id} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <MarcheProche userId={u.id} />
+          </Suspense>
+        </ul>
+      </div>
     </main>
   );
 }
@@ -86,6 +85,13 @@ async function Revisions({ userId }: { userId: string }) {
   return (
     <li>
       <Link href={href} className="ligne">
+        <span className="accueil__icone">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+            <rect x="3" y="7" width="15" height="14" rx="3" />
+            <path d="M7 3h11a3 3 0 0 1 3 3v10M7 12h7M7 16h4" />
+          </svg>
+        </span>
         <span className="ligne__titre flex-1">{total > 0 ? "Réviser" : "Fiches"}</span>
         {total > 0 ? <span className="pastille-compte">{total}</span> : <Chevron />}
       </Link>
@@ -106,20 +112,22 @@ async function Semaine({ groupe }: { groupe: number | null }) {
   // Les colles viennent du colloscope : seules les échéances sont modifiables.
   const lignes = [
     ...colles.map((c) => ({
-      cle: `c${c.id}`, titre: `Colle ${deMatiere(c.matiere)}`, quand: c.debut, echeance: null,
+      cle: `c${c.id}`, titre: `Colle ${deMatiere(c.matiere)}`, quand: c.debut, couleur: c.couleur, echeance: null,
     })),
     ...echeances
       .filter((e) => new Date(e.due_at).getTime() <= horizon)
       .map((e) => ({
         cle: `e${e.id}`,
-        titre: e.matiere ? `${e.titre} · ${e.matiere}` : e.titre,
+        titre: e.titre,
         quand: e.due_at,
+        couleur: e.couleur,
         echeance: e,
       })),
   ].sort((a, b) => Date.parse(a.quand) - Date.parse(b.quand)).slice(0, 6);
 
   return (
-    <section aria-label="Cette semaine" className="flex flex-col">
+    <section aria-labelledby="titre-semaine" className="semaine verre">
+      <h2 id="titre-semaine">Cette semaine</h2>
       {groupe === null && (
         <Link href="/colles" className="ligne">
           <span className="ligne__titre flex-1">Indiquer mon groupe de colle</span>
@@ -133,15 +141,17 @@ async function Semaine({ groupe }: { groupe: number | null }) {
           {lignes.map((l, i) => {
             const contenu = (
               <>
-                <span className="min-w-0 text-[16px] [overflow-wrap:anywhere]">{l.titre}</span>
-                <span className={`shrink-0 text-[14px] ${i === 0
-                  ? "font-medium text-[var(--primary)]" : "text-[var(--muted-foreground)]"}`}>
-                  {jourRelatif(l.quand)}
+                <span className="semaine__titre" style={styleMatiere(l.couleur)}>
+                  {l.titre}
+                  {l.echeance?.matiere && <span className="semaine__matiere">{l.echeance.matiere}</span>}
                 </span>
+                <time dateTime={new Date(l.quand).toISOString()} className={i === 0 ? "semaine__prochain" : undefined}>
+                  {jourRelatif(l.quand)}
+                </time>
               </>
             );
             return (
-              <li key={l.cle} className="flex items-baseline justify-between gap-3 border-b py-3 last:border-b-0">
+              <li key={l.cle}>
                 {l.echeance
                   ? <EcheanceModifiable echeance={l.echeance} matieres={choixMatieres}>{contenu}</EcheanceModifiable>
                   : contenu}
@@ -162,6 +172,12 @@ async function MarcheProche({ userId }: { userId: string }) {
   return (
     <li>
       <Link href={`/marche/${m.slug}`} className="ligne">
+        <span className="accueil__icone accueil__icone--marche">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+            <path d="M4 20V10m6 10V4m6 16v-6m5 6H2" />
+          </svg>
+        </span>
         <span className="ligne__titre min-w-0 flex-1">{m.question}</span>
         <span className="shrink-0 text-[14px] text-[var(--muted-foreground)]">{tempsRestant(m.closes_at)}</span>
       </Link>

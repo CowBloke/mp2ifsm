@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { carteSuivante, reviserCarte, signalerCarte, type CarteRendue } from "@/lib/actions-fiches";
@@ -43,8 +43,12 @@ export function SessionRevision({
   const sortie = deckSlug ? `/fiches/${deckSlug}` : "/fiches";
   const rectoRef = useRef<HTMLDivElement>(null);
 
-  // Remis à zéro à chaque nouvelle carte, pour mesurer le temps de réponse.
-  useEffect(() => { debutRef.current = Date.now(); }, [carte?.cardId]);
+  // Revenir en haut avant le premier affichage de la nouvelle question.
+  // Après une longue réponse, attendre le rendu ferait apparaître sa fin.
+  useLayoutEffect(() => {
+    debutRef.current = Date.now();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [carte?.cardId]);
 
   const restant = carte
     ? carte.restant.nouvelles + carte.restant.apprentissage + carte.restant.a_revoir
@@ -179,7 +183,7 @@ export function SessionRevision({
   }
 
   return (
-    <div className="-mt-6 flex min-h-[calc(100dvh-var(--bottom-nav-clearance)-1rem)] flex-col md:-mt-12">
+    <div className="revision-session">
       <header className="-ml-3 flex items-center gap-2">
         <Link href={sortie} aria-label="Quitter la session"
               className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-[var(--muted)]">
@@ -199,7 +203,7 @@ export function SessionRevision({
       {/* La carte. Un appui n'importe où révèle (un trou, ou la réponse). */}
       <div
         onClick={avancer}
-        className={`flex flex-1 flex-col justify-center gap-7 py-10 ${revele ? "" : "cursor-pointer"}`}
+        className={`revision-contenu ${revele ? "" : "cursor-pointer"}`}
       >
         <p className="text-[13px] text-[var(--muted-foreground)]">
           {flash ? carte.paquet : deckTitre}{carte.nouvelle ? " · nouvelle carte" : ""}
@@ -229,7 +233,7 @@ export function SessionRevision({
         <p role="alert" className="mb-3 text-[14px] font-medium text-[var(--destructive)]">{erreur}</p>
       )}
 
-      <div className="sticky bottom-[var(--bottom-nav-clearance)] bg-[var(--background)] pb-2 pt-3">
+      <div className="revision-commandes">
         {revele ? (
           <div className="grid grid-cols-4 gap-2">
             {carte.apercu.map((a) => (

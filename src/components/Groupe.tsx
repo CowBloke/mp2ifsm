@@ -95,7 +95,7 @@ export function DemandeGroupe({ max = 16 }: { max?: number }) {
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center"
+    <div className="fond-dialogue fixed inset-0 z-50 flex items-end justify-center sm:items-center"
          style={{ background: "var(--sheet-backdrop)", animation: "fade-in .15s ease-out" }}
          onClick={(e) => { if (e.target === e.currentTarget) fermer(); }}>
       <div ref={dialogue} role="dialog" aria-modal="true" aria-labelledby="demande-groupe-titre"

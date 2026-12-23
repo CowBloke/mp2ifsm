@@ -31,7 +31,7 @@ function Chevron() {
 function Retour({ libelle, avant }: { libelle: string; avant?: () => void }) {
   return (
     <Link href={ACCUEIL} onClick={avant} aria-label={libelle}
-          className="-ml-3 -mt-4 mb-4 grid h-11 w-11 place-items-center rounded-full hover:bg-[var(--muted)]">
+          className="-ml-3 -mt-1 mb-4 grid h-11 w-11 place-items-center rounded-full hover:bg-[var(--muted)]">
       <Chevron />
     </Link>
   );
