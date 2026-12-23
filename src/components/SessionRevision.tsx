@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { carteSuivante, reviserCarte, signalerCarte, type CarteRendue } from "@/lib/actions-fiches";
@@ -43,8 +43,9 @@ export function SessionRevision({
   const sortie = deckSlug ? `/fiches/${deckSlug}` : "/fiches";
   const rectoRef = useRef<HTMLDivElement>(null);
 
-  // Après une réponse longue, la question suivante commence en haut de page.
-  useEffect(() => {
+  // Revenir en haut avant le premier affichage de la nouvelle question.
+  // Après une longue réponse, attendre le rendu ferait apparaître sa fin.
+  useLayoutEffect(() => {
     debutRef.current = Date.now();
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [carte?.cardId]);

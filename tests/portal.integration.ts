@@ -338,6 +338,12 @@ try {
   ok((await query<{ echecs: number }>("select echecs from push_abonnement where endpoint=$1", [abo.endpoint]))[0]?.echecs >= 1, "unreachable push endpoint counts a failure");
   if (process.env.TEST_BROWSER === "1") {
     await query("insert into card(deck_id,recto,verso,author_id) values ($1,'Calculer $2+2$','$4$',$2)", [deck.id, alice]);
+    const [longues] = await query<{ id: number }>(`insert into deck(slug,titre,matiere,chapitre,created_by)
+      values ('longues','Cartes longues','Maths','Analyse',$1) returning id`, [alice]);
+    await query(`insert into card(deck_id,recto,verso,author_id)
+      select $1, 'Question ' || i || repeat(' Énoncé de plusieurs lignes.', 32), repeat(' Réponse détaillée.', 32), $2
+      from generate_series(1,2) i`, [longues.id, alice]);
+    await query("insert into deck_subscription(user_id,deck_id) values ($1,$2)", [alice, longues.id]);
     const [trous] = await query<{ id: number }>(`insert into deck(slug,titre,matiere,chapitre,created_by)
       values ('trous','Trous','Maths','Analyse',$1) returning id`, [alice]);
     await query(`insert into card(deck_id,recto,verso,author_id) values

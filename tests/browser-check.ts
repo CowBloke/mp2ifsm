@@ -207,6 +207,31 @@ export async function browserCheck(base: string, token: string) {
     await until('document.body.innerText.includes("Session terminée")');
     console.log("PASS Chromium mobile dashboard, space to reveal, 3 to review, session completion");
 
+    // Deux questions plus hautes que l'écran. Ne pas attendre que la page
+    // se stabilise pour contrôler la position du premier rendu de la seconde.
+    await send("Emulation.setDeviceMetricsOverride", { width: 568, height: 320, deviceScaleFactor: 1, mobile: true });
+    await send("Page.navigate", { url: base + "/fiches/longues/reviser" });
+    await until(`location.pathname === "/fiches/longues/reviser"
+      && (document.querySelector('.revision-commandes [aria-keyshortcuts="3"]')
+        || document.querySelector(".revision-commandes .bouton-principal")?.click())`);
+    await evaluate(`{
+      const recto = document.querySelector(".revision-face");
+      scrollTo(0, document.documentElement.scrollHeight);
+      window.positionReponse = scrollY;
+      function mesurer() {
+        if (recto.isConnected) requestAnimationFrame(mesurer);
+        else window.positionSuivante = scrollY;
+      }
+      requestAnimationFrame(mesurer);
+      document.querySelector('.revision-commandes [aria-keyshortcuts="3"]').click();
+    }`);
+    await until('typeof window.positionSuivante === "number"');
+    assert.ok(await evaluate(`window.positionReponse > innerHeight && window.positionSuivante === 0
+      && document.querySelector(".revision-session .revision-face").clientHeight > innerHeight`),
+      "la question suivante commence en haut dès la première image");
+    await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    console.log("PASS retour en haut dès la première image de la carte suivante");
+
     // Texte à trous : chaque appui dévoile un seul trou, tiré au hasard.
     await send("Page.navigate", { url: base + "/fiches/trous/reviser" });
     await until('document.body.innerText.includes("Révéler un mot · 3 restants")');
